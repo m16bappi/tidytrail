@@ -639,7 +639,7 @@ async function start(button) {
     visits,
     backup: settings.offerBackup && $('backup').checked,
     extras: cache || siteData ? { query: { scope, hosts }, since, cache, siteData } : null,
-    info: { about: about(current), kept: current.found.kept, left: unticked.size },
+    info: { about: about(current), history: current.history, kept: current.found.kept, left: unticked.size },
   })
   button.disabled = false
   drawJob((await chrome.storage.session.get('job')).job)
@@ -702,7 +702,7 @@ function drawJob(job) {
     $('progress').hidden = job.phase === 'extras'
     $('progress').max = job.total
     $('progress').value = job.deleted
-    $('step').textContent = job.phase === 'extras' && job.total ? `✓ ${plural(job.deleted)} deleted` : ''
+    $('step').textContent = job.phase === 'extras' && job.history ? `✓ ${plural(job.deleted)} deleted` : ''
     if ($('working').hidden) show('working')
     return
   }
@@ -718,7 +718,7 @@ function drawJob(job) {
       `${plural(job.deleted)} of ${job.total.toLocaleString()} were deleted. Search again to clear the rest. (${job.error})`,
     )
   }
-  $('done-title').textContent = job.total
+  $('done-title').textContent = job.history
     ? `${plural(job.deleted)} deleted`
     : extrasName(job)
       ? `${ExtrasName(job)} cleared`
@@ -733,7 +733,7 @@ function drawJob(job) {
     )
   const facts = []
   if (extrasName(job)) {
-    const title = job.total
+    const title = job.history
       ? `${ExtrasName(job)} cleared`
       : job.siteData
         ? 'Sign in again where you need to'
@@ -746,7 +746,7 @@ function drawJob(job) {
     facts.push(fact('Protected by your keep list', 'It changed after you made your choices'))
   const missed = job.total - job.deleted
   if (missed > 0) facts.push(fact(`${plural(missed)} not deleted`, 'Already gone, or protected by your keep list'))
-  if (job.total && job.kept) facts.push(fact(`${plural(job.kept)} kept`, 'Protected by your keep list'))
+  if (job.history && job.kept) facts.push(fact(`${plural(job.kept)} kept`, 'Protected by your keep list'))
   if (job.left) facts.push(fact(`${plural(job.left)} left alone`, 'Unticked in the preview'))
   if (job.file) {
     facts.push(
