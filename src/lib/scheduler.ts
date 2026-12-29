@@ -1,17 +1,23 @@
 // Runs saved profiles on their schedules.
-import { clean, inTurn } from './clean.js'
-import { allowedExtras } from './extras.js'
-import { scan } from './history.js'
-import { rangeBounds } from './match.js'
-import { describeResult } from './profiles.js'
-import { nextRun } from './schedule.js'
-import { getSettings } from './settings.js'
+import { clean, inTurn } from '@/lib/clean'
+import { allowedExtras } from '@/lib/extras'
+import { scan } from '@/lib/history'
+import { rangeBounds } from '@/lib/match'
+import { describeResult } from '@/lib/profiles'
+import { nextRun } from '@/lib/schedule'
+import { getSettings } from '@/lib/settings'
+import type { Profile, Run, Schedule } from '@/lib/types'
 
 const ALARM = 'next-clean'
 const MAX_RUNS = 100
 
-const active = (p) => p.schedule?.on
-const timing = ({ freq, days, time }) => JSON.stringify([freq, freq === 'days' ? days : 0, freq === 'hour' ? 0 : time])
+type Scheduled = Profile & { schedule: Schedule }
+/** When each profile runs next, by profile id. The key changes when its schedule does. */
+type Due = Record<string, { key: string; at: number }>
+
+const isActive = (p: Profile): p is Scheduled => Boolean(p.schedule?.on)
+const timing = ({ freq, days, time }: Schedule) =>
+  JSON.stringify([freq, freq === 'days' ? days : 0, freq === 'hour' ? 0 : time])
 
 /**
  * Runs whatever is due, then sets one alarm for the next run.
@@ -19,10 +25,10 @@ const timing = ({ freq, days, time }) => JSON.stringify([freq, freq === 'days' ?
  */
 export function runDue() {
   return inTurn(async () => {
-    const { due: saved = {} } = await chrome.storage.local.get('due')
+    const { due: saved = {} } = await chrome.storage.local.get<{ due?: Due }>('due')
     const { profiles } = await getSettings()
-    const due = {}
-    for (const p of profiles.filter(active)) {
+    const due: Due = {}
+    for (const p of profiles.filter(isActive)) {
       const key = timing(p.schedule)
       const known = saved[p.id]?.key === key ? saved[p.id].at : null
       if (known && known <= Date.now()) await runProfile(p, known)
@@ -40,14 +46,14 @@ export function runDue() {
 export function runOnOpen() {
   return inTurn(async () => {
     const { profiles } = await getSettings()
-    for (const p of profiles) if (active(p) && p.schedule.freq === 'open') await runProfile(p, Date.now())
+    for (const p of profiles.filter(isActive)) if (p.schedule.freq === 'open') await runProfile(p, Date.now())
   })
 }
 
 /** A late run reaches back from when it should have run, so the delay leaves no gap. */
-async function runProfile(profile, dueAt) {
+async function runProfile(profile: Scheduled, dueAt: number) {
   const heartbeat = setInterval(() => chrome.runtime.getPlatformInfo(), 20_000)
-  const run = {
+  const run: Run = {
     at: Date.now(),
     profileId: profile.id,
     profile: profile.name,
@@ -56,13 +62,14 @@ async function runProfile(profile, dueAt) {
     cache: false,
     siteData: false,
     file: null,
+    result: 'failed',
   }
   try {
     const { keepList } = await getSettings()
     const bounds = { start: rangeBounds(profile.range, dueAt).start, end: Date.now() }
-    const found = profile.history ? await scan(profile, bounds, keepList) : { visits: [], kept: 0 }
-    run.kept = found.kept
-    const visits = found.visits.filter((v) => !v.kept)
+    const found = profile.history ? await scan(profile, bounds, keepList) : null
+    run.kept = found?.kept ?? 0
+    const visits = found?.visits.filter((v) => !v.kept) ?? []
     const { cache, siteData } = allowedExtras(
       { query: profile, range: profile.range, cache: profile.cache, siteData: profile.siteData },
       keepList,
@@ -93,14 +100,14 @@ async function runProfile(profile, dueAt) {
 }
 
 /** Keeps counts only. The pages themselves are never written here. */
-async function saveRun(run) {
-  const { runs = [] } = await chrome.storage.local.get('runs')
+async function saveRun(run: Run) {
+  const { runs = [] } = await chrome.storage.local.get<{ runs?: Run[] }>('runs')
   await chrome.storage.local.set({ runs: [run, ...runs].slice(0, MAX_RUNS) })
 }
 
-async function removeOldBackups(profileId, newest) {
+async function removeOldBackups(profileId: string, newest: number) {
   const { scheduledBackups } = await getSettings()
-  const { backups = {} } = await chrome.storage.local.get('backups')
+  const { backups = {} } = await chrome.storage.local.get<{ backups?: Record<string, number[]> }>('backups')
   const ids = [newest, ...(backups[profileId] ?? [])]
   const keep = scheduledBackups || ids.length // 0 means keep all
   for (const id of ids.slice(keep)) {
@@ -110,8 +117,9 @@ async function removeOldBackups(profileId, newest) {
   await chrome.storage.local.set({ backups: { ...backups, [profileId]: ids.slice(0, keep) } })
 }
 
-async function notify(run) {
+async function notify(run: Run) {
   const message = {
+    empty: 'Nothing to clear.',
     done: `${describeResult(run)}${run.kept ? `, ${run.kept.toLocaleString()} kept` : ''}.`,
     'no-backup': "Nothing was cleared, because the backup couldn't be saved.",
     failed: 'Something went wrong. TidyTrail will try again at the next run.',

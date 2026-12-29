@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'bun:test'
-import { backupName, toBackup } from '../src/lib/backup.js'
-import { hostMatches, hostOf, isKept, matchesQuery, parseHost, parseHosts, rangeBounds } from '../src/lib/match.js'
+import { backupName, toBackup } from '@/lib/backup'
+import { hostMatches, hostOf, isKept, matchesQuery, parseHost, parseHosts, rangeBounds } from '@/lib/match'
+import type { Query, RangeId } from '@/lib/types'
 
 test('parseHost cleans up what people type', () => {
   for (const [input, host] of [
@@ -16,8 +17,8 @@ test('parseHost cleans up what people type', () => {
 })
 
 test('parseHost refuses anything that is not a full address', () => {
-  for (const input of ['', ' ', 'com', 'two words', 'file:///etc/hosts', 'chrome://history', null])
-    assert.equal(parseHost(input), null, String(input))
+  for (const input of ['', ' ', 'com', 'two words', 'file:///etc/hosts', 'chrome://history'])
+    assert.equal(parseHost(input), null, input)
 })
 
 test('parseHosts splits, removes repeats and reports mistakes', () => {
@@ -46,7 +47,7 @@ test('queries match what they say, and an unfinished query matches nothing', () 
   assert.equal(matchesQuery(item, { scope: 'keyword', keyword: 'search' }), true)
   assert.equal(matchesQuery(item, { scope: 'keyword', keyword: ' ' }), false)
   assert.equal(matchesQuery(item, { scope: 'sites', hosts: [] }), false)
-  assert.equal(matchesQuery(item, {}), false)
+  assert.equal(matchesQuery(item, {} as Query), false)
   assert.equal(matchesQuery({ url: 'https://a.com/%E0%A4%A' }, { scope: 'keyword', keyword: 'x' }), false)
 })
 
@@ -56,15 +57,16 @@ test('date ranges cover whole local days', () => {
     start: new Date(2026, 11, 1).getTime(),
     end: new Date(2026, 11, 3).getTime(),
   })
-  assert.equal(rangeBounds('dates', now, '2026-12-29', '2026-12-29').end, now)
+  assert.equal(rangeBounds('dates', now, '2026-12-29', '2026-12-29')?.end, now)
   assert.equal(rangeBounds('dates', now, '2026-12-03', '2026-12-02'), null)
   assert.equal(rangeBounds('dates', now, '', '2026-12-02'), null)
   assert.deepEqual(rangeBounds('ever', now), { start: 0, end: now })
-  assert.equal(rangeBounds('nonsense', now), null)
+  assert.equal(rangeBounds('nonsense' as RangeId, now), null)
 })
 
 test('15 minutes and one month reach back the right amount', () => {
-  const at = (...parts) => new Date(...parts).getTime()
+  const at = (year: number, month: number, day: number, hour: number, minute = 0) =>
+    new Date(year, month, day, hour, minute).getTime()
   const now = at(2026, 11, 29, 12)
   assert.equal(rangeBounds('15m', now).start, at(2026, 11, 29, 11, 45))
   assert.equal(rangeBounds('1mo', now).start, at(2026, 10, 29, 12))

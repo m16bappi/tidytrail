@@ -1,13 +1,12 @@
 // Cleaning runs here, not in the popup, so closing the popup cannot stop it halfway.
 import { defineBackground } from 'wxt/utils/define-background'
-import { clean, inTurn } from './lib/clean.js'
-import { runDue, runOnOpen } from './lib/scheduler.js'
+import { clean, inTurn } from '@/lib/clean'
+import { runDue, runOnOpen } from '@/lib/scheduler'
+import type { Job, Message } from '@/lib/types'
 
 export default defineBackground({
   type: 'module',
   main() {
-    /* ---------- Schedules ---------- */
-
     chrome.runtime.onStartup.addListener(() => {
       runOnOpen()
       runDue()
@@ -22,11 +21,9 @@ export default defineBackground({
       chrome.tabs.create({ url: chrome.runtime.getURL('options.html#runs') })
     })
 
-    /* ---------- Cleans started from the popup ---------- */
-
     let running = false
 
-    chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    chrome.runtime.onMessage.addListener((msg: Message, _sender, reply) => {
       if (msg.type !== 'clean') return
       if (running) {
         reply({ started: false })
@@ -34,15 +31,16 @@ export default defineBackground({
       }
       running = true
       // Save the state before replying, so the popup never sees an old job.
-      let job = {
+      let job: Job = {
         ...msg.info,
         phase: !msg.visits.length ? 'extras' : msg.backup ? 'backup' : 'deleting',
         total: msg.visits.length,
         deleted: 0,
+        updated: Date.now(),
         cache: Boolean(msg.extras?.cache),
         siteData: Boolean(msg.extras?.siteData),
       }
-      const save = (patch) => {
+      const save = (patch: Partial<Job>) => {
         job = { ...job, ...patch, updated: Date.now() }
         return chrome.storage.session.set({ job })
       }

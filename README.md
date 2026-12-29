@@ -30,40 +30,45 @@ Deleted history can't be restored, so try it in a separate Chrome profile first.
 
 ## Development
 
-Built with [WXT](https://wxt.dev), [Tailwind CSS](https://tailwindcss.com) and [Bun](https://bun.sh).
+Built with [WXT](https://wxt.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com) and [Bun](https://bun.sh).
 
 - `bun run dev`: opens a separate Chrome with the extension, and reloads it after each change
 - `bun run build`: builds `dist/chrome-mv3`
 - `bun run zip`: builds the file for the Chrome Web Store
 - `bun run test`: runs the unit tests
+- `bun run typecheck`: checks the types, which the build does not do
 - `bun run lint` and `bun run lint:fix`: check the code and the Tailwind classes
 - `bun run format`: formats everything with Prettier
 
 ```
 wxt.config.ts         Name, permissions and build settings
 src/
-  background.js       Starts cleans, from the popup or a schedule
+  background.ts       Starts cleans, from the popup or a schedule
   entrypoints/        The pages
-    popup/            The toolbar popup: choose, preview, result
+    popup/            The toolbar popup, one script for each screen; main.ts starts it
     options/          The Settings and Profiles pages
     offscreen/        Hidden page that creates the backup file
-  theme.js            Sets light or dark before the page draws
+  theme.ts            Sets light or dark before the page draws
   app.css             Tailwind setup, light and dark colors, shared component classes
   lib/                Logic used by more than one part
-    match.js          Which visits match, and what the keep list protects
-    history.js        Finding and deleting visits
-    clean.js          Saves the backup, deletes visits, then clears cache and cookies
-    extras.js         Clearing cached files and cookies, and when Chrome cannot
-    schedule.js       When a schedule runs next
-    scheduler.js      Runs due schedules, keeps the log and old backups in order
-    profiles.js       Wording for saved profiles
-    backup.js         CSV and JSON files
-    settings.js       Saved settings
+    types.ts          Shapes shared by all parts: profiles, schedules, cleans, messages
+    dom.ts            Finding and creating page elements
+    match.ts          Which visits match, and what the keep list protects
+    history.ts        Finding and deleting visits
+    clean.ts          Saves the backup, deletes visits, then clears cache and cookies
+    extras.ts         Clearing cached files and cookies, and when Chrome cannot
+    schedule.ts       When a schedule runs next
+    scheduler.ts      Runs due schedules, keeps the log and old backups in order
+    profiles.ts       Wording for saved profiles
+    backup.ts         CSV and JSON files
+    settings.ts       Saved settings
 public/               Copied as is
   icons/              SVG source, and the PNG sizes Chrome requires
   fonts/              Bundled fonts and their licenses
 tests/                Unit tests
 ```
+
+Imports use `@/` for the `src` folder, such as `@/lib/match`.
 
 ## Permissions
 

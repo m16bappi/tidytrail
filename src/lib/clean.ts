@@ -1,24 +1,44 @@
 // One clean at a time: save the backup, delete the visits, then clear cached files and site data.
-import { backupName, toBackup } from './backup.js'
-import { clearExtras } from './extras.js'
-import { deleteVisits } from './history.js'
-import { getSettings } from './settings.js'
+import { backupName, toBackup } from '@/lib/backup'
+import { clearExtras } from '@/lib/extras'
+import { deleteVisits } from '@/lib/history'
+import { getSettings } from '@/lib/settings'
+import type { BackupFile, CreateFileMessage, Extras, ExtrasRequest, Visit } from '@/lib/types'
 
-let queue = Promise.resolve()
+interface CleanOptions {
+  visits: Visit[]
+  backup: boolean
+  /** Null clears history only. */
+  extras: ExtrasRequest | null
+  /** A folder inside Downloads. Without it, Chrome may ask where to save the backup. */
+  folder?: string
+  onBackup?: (file: BackupFile) => unknown
+  onProgress?: (deleted: number) => unknown
+  onExtras?: (deleted: number) => unknown
+}
+
+/** noBackup means the backup failed and nothing was touched. */
+type CleanResult = { noBackup: true } | ({ noBackup: false; deleted: number; file: BackupFile | null } & Extras)
+
+let queue: Promise<unknown> = Promise.resolve()
 
 /** Runs jobs one after another, so a scheduled clean and a manual one never overlap. */
-export function inTurn(job) {
+export function inTurn<T>(job: () => Promise<T>) {
   const result = queue.then(job)
   queue = result.catch(() => {})
   return result
 }
 
-/**
- * extras is { query, since, cache, siteData }, or null to clear history only.
- * Returns { deleted, file, cache, siteData }, or { noBackup: true } when the backup failed and nothing was touched.
- */
-export async function clean({ visits, backup, extras, folder, onBackup, onProgress, onExtras }) {
-  let file = null
+export async function clean({
+  visits,
+  backup,
+  extras,
+  folder,
+  onBackup,
+  onProgress,
+  onExtras,
+}: CleanOptions): Promise<CleanResult> {
+  let file: BackupFile | null = null
   if (backup && visits.length) {
     file = await saveBackup(visits, folder)
     if (!file) return { noBackup: true }
@@ -32,11 +52,11 @@ export async function clean({ visits, backup, extras, folder, onBackup, onProgre
     // The addresses just deleted from history are passed on, because they name the subdomains to clear.
     cleared = await clearExtras({ ...extras, keepList, urls: visits.map((v) => v.url) })
   }
-  return { deleted, file, ...cleared }
+  return { noBackup: false, deleted, file, ...cleared }
 }
 
 /** Resolves only once the file is fully on disk. Returns null if it was cancelled or failed. */
-async function saveBackup(visits, folder) {
+async function saveBackup(visits: Visit[], folder?: string): Promise<BackupFile | null> {
   const { backupFormat } = await getSettings()
   const { text, type } = toBackup(visits, backupFormat)
   try {
@@ -47,13 +67,14 @@ async function saveBackup(visits, folder) {
         justification: 'Create the history backup file before anything is deleted.',
       })
     }
-    const url = await chrome.runtime.sendMessage({ target: 'offscreen', text, type })
+    const message: CreateFileMessage = { type: 'create-file', text, mime: type }
+    const url: string = await chrome.runtime.sendMessage(message)
     const name = backupName(new Date(), backupFormat)
     // A scheduled clean has nobody there to answer a "save as" window.
     const options = folder ? { filename: `${folder}/${name}`, saveAs: false } : { filename: name }
     const id = await chrome.downloads.download({ url, ...options })
     const item = await downloadFinished(id)
-    return item && { id, name: item.filename.split(/[\\/]/).pop() }
+    return item && { id, name: item.filename.split(/[\\/]/).pop() ?? name }
   } catch {
     return null
   } finally {
@@ -61,8 +82,8 @@ async function saveBackup(visits, folder) {
   }
 }
 
-function downloadFinished(id) {
-  return new Promise((resolve) => {
+function downloadFinished(id: number) {
+  return new Promise<chrome.downloads.DownloadItem | null>((resolve) => {
     const check = async () => {
       const [item] = await chrome.downloads.search({ id })
       if (item?.state === 'in_progress') return

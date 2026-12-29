@@ -8,8 +8,8 @@ export default defineConfig({
   hooks: {
     'entrypoints:found': (wxt, infos) => {
       infos.push(
-        { name: 'background', inputPath: `${wxt.config.srcDir}/background.js`, type: 'background' },
-        { name: 'theme', inputPath: `${wxt.config.srcDir}/theme.js`, type: 'unlisted-script' },
+        { name: 'background', inputPath: `${wxt.config.srcDir}/background.ts`, type: 'background' },
+        { name: 'theme', inputPath: `${wxt.config.srcDir}/theme.ts`, type: 'unlisted-script' },
       )
     },
   },

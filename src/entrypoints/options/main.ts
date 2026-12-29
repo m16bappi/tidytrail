@@ -1,20 +1,31 @@
-import { blockedExtras } from '../../lib/extras.js'
-import { RANGES, parseHost, parseHosts } from '../../lib/match.js'
-import { describeProfile, describeResult } from '../../lib/profiles.js'
-import { DAYS, betterRange, describeMoment, describeSchedule, newSchedule, nextRun } from '../../lib/schedule.js'
-import { getSettings, saveSettings, updateProfiles } from '../../lib/settings.js'
+import { $, el, inputById } from '@/lib/dom'
+import { blockedExtras } from '@/lib/extras'
+import { RANGES, parseHost, parseHosts } from '@/lib/match'
+import { describeProfile, describeResult } from '@/lib/profiles'
+import { DAYS, betterRange, describeMoment, describeSchedule, newSchedule, nextRun } from '@/lib/schedule'
+import { getSettings, saveSettings, updateProfiles } from '@/lib/settings'
+import type { BackupFormat, Profile, Query, RangeId, Run, Schedule, Theme } from '@/lib/types'
 
-const $ = (id) => document.getElementById(id)
 const settings = await getSettings()
 window.setTheme(settings.theme)
 
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props)
-  node.append(...children)
-  return node
-}
+const addInput = inputById('add')
+const editor = $('editor', HTMLDialogElement)
+const nameInput = inputById('p-name')
+const scopeSelect = $('p-scope', HTMLSelectElement)
+const termInput = inputById('p-term')
+const rangeSelect = $('p-range', HTMLSelectElement)
+const historyBox = inputById('p-history')
+const cacheBox = inputById('p-cache')
+const siteDataBox = inputById('p-siteData')
+const freqSelect = $('p-freq', HTMLSelectElement)
+const timeInput = inputById('p-time')
+const backupBox = inputById('p-backup')
+const notifyBox = inputById('p-notify')
 
-/* ---------- Keep list ---------- */
+const pickedScope = () => scopeSelect.value as Query['scope']
+const pickedRange = () => rangeSelect.value as RangeId
+const pickedFreq = () => freqSelect.value as Schedule['freq'] | 'none'
 
 function drawKeepList() {
   const save = () => saveSettings({ keepList: settings.keepList })
@@ -31,7 +42,7 @@ function drawKeepList() {
         settings.keepList = settings.keepList.filter((s) => s !== site)
         save()
         drawKeepList()
-        $('add').focus()
+        addInput.focus()
       }
       return el(
         'div',
@@ -46,7 +57,7 @@ function drawKeepList() {
 
 $('add-form').onsubmit = (e) => {
   e.preventDefault()
-  const host = parseHost($('add').value)
+  const host = parseHost(addInput.value)
   if (!host) $('add-error').textContent = 'Enter a full address, such as example.com'
   else if (settings.keepList.some((s) => s.host === host))
     $('add-error').textContent = `${host} is already on your keep list`
@@ -54,28 +65,26 @@ $('add-form').onsubmit = (e) => {
     settings.keepList.push({ host, subdomains: true })
     saveSettings({ keepList: settings.keepList })
     $('add-error').textContent = ''
-    $('add').value = ''
+    addInput.value = ''
     drawKeepList()
   }
 }
 
-/* ---------- Profiles and schedules ---------- */
-
-async function changeProfiles(change) {
+async function changeProfiles(change: (profiles: Profile[]) => Profile[]) {
   settings.profiles = await updateProfiles(change)
   drawProfiles()
 }
 
-function nextLabel(s) {
+function nextLabel(s: Schedule | null) {
   if (!s) return 'Only when you start it'
   if (!s.on) return 'Paused'
-  if (s.freq === 'open') return 'Next: next time you open it'
-  return `Next: ${describeMoment(nextRun(s, Date.now()))}`
+  const next = nextRun(s, Date.now())
+  return next === null ? 'Next: next time you open it' : `Next: ${describeMoment(next)}`
 }
 
 function drawProfiles() {
-  const scheduled = settings.profiles.filter((p) => p.schedule)
-  const anyOn = scheduled.some((p) => p.schedule.on)
+  const scheduled = settings.profiles.flatMap((p) => p.schedule ?? [])
+  const anyOn = scheduled.some((s) => s.on)
   $('pause').hidden = !scheduled.length
   $('pause').textContent = anyOn ? 'Pause all' : 'Resume all'
   $('pause').onclick = () =>
@@ -90,13 +99,13 @@ function drawProfiles() {
         onclick: () => openEditor(p),
       })
       edit.setAttribute('aria-label', `Edit ${p.name}`)
-      let control
+      let control: HTMLElement
       if (s) {
         const box = el('input', { type: 'checkbox', checked: s.on })
         box.setAttribute('aria-label', `Run ${p.name} automatically`)
         box.onchange = () =>
           changeProfiles((all) =>
-            all.map((x) => (x.id === p.id ? { ...x, schedule: { ...x.schedule, on: box.checked } } : x)),
+            all.map((x) => (x.id === p.id && x.schedule ? { ...x, schedule: { ...x.schedule, on: box.checked } } : x)),
           )
         control = el('label', { className: 'check gap-2.5' }, box, 'Run automatically')
       } else {
@@ -134,25 +143,30 @@ function drawProfiles() {
     )
 }
 
-let editing = null
-let days = []
+let editing: Profile | null = null
+let days: number[] = []
 
 function drawEditor() {
-  const scope = $('p-scope').value
+  const scope = pickedScope()
   $('p-term-row').hidden = scope === 'all'
   $('p-term-label').textContent =
     scope === 'sites' ? 'Websites, separated by commas' : 'Word in the page title or address'
-  $('p-term').placeholder = scope === 'sites' ? 'example.com, example.org' : 'recipe'
-  const { hosts } = parseHosts($('p-term').value)
+  termInput.placeholder = scope === 'sites' ? 'example.com, example.org' : 'recipe'
+  const { hosts } = parseHosts(termInput.value)
+  const query: Query =
+    scope === 'sites' ? { scope, hosts } : scope === 'keyword' ? { scope, keyword: termInput.value } : { scope }
   const blocked =
     scope === 'sites' && !hosts.length
       ? { cache: '', siteData: '' }
-      : blockedExtras({ query: { scope, hosts }, range: 'ever' }, settings.keepList)
-  for (const id of ['cache', 'siteData']) {
-    $(`p-${id}`).disabled = Boolean(blocked[id])
-    if (blocked[id]) $(`p-${id}`).checked = false
+      : blockedExtras({ query, range: 'ever' }, settings.keepList)
+  for (const [box, reason] of [
+    [cacheBox, blocked.cache],
+    [siteDataBox, blocked.siteData],
+  ] as const) {
+    box.disabled = Boolean(reason)
+    if (reason) box.checked = false
   }
-  const signsOut = $('p-siteData').checked
+  const signsOut = siteDataBox.checked
   $('p-remove-note').textContent = blocked.cache
     ? `Cached files and cookies: ${blocked.cache.toLowerCase()}.`
     : blocked.siteData
@@ -162,120 +176,129 @@ function drawEditor() {
         : ''
   $('p-schedule-note').textContent =
     `Scheduled cleans delete without asking you first.${signsOut ? " You'll be signed out each time." : ''}`
-  const freq = $('p-freq').value
+  const freq = pickedFreq()
   $('p-days').hidden = freq !== 'days'
-  $('p-time').hidden = freq !== 'days' && freq !== 'day'
+  timeInput.hidden = freq !== 'days' && freq !== 'day'
   $('p-options').hidden = freq === 'none'
   $('p-days').replaceChildren(
     ...DAYS.map((name, i) => {
       const day = el('button', { type: 'button', className: 'day-toggle h-11', textContent: name.slice(0, 3) })
       day.setAttribute('aria-label', name)
-      day.setAttribute('aria-pressed', days.includes(i))
+      day.setAttribute('aria-pressed', String(days.includes(i)))
       day.onclick = () => {
         const next = days.includes(i) ? days.filter((d) => d !== i) : [...days, i].sort()
         if (next.length) days = next
         drawEditor()
-        $('p-days').children[i].focus()
+        $('p-days').querySelectorAll('button')[i].focus()
       }
       return day
     }),
   )
-  const range = $('p-range').value
+  const range = pickedRange()
   const better = freq !== 'none' && betterRange({ freq, days }, range)
   $('p-warning').textContent = better
     ? `Some things would be missed, because runs are further apart than ${RANGES[range].label}. Choose ${RANGES[better].label} or longer.`
     : ''
 }
 
-function openEditor(profile, freq) {
+function openEditor(profile: Profile | null, freq?: Schedule['freq']) {
   editing = profile
   const s = profile?.schedule ?? newSchedule()
   days = [...s.days]
   $('editor-title').textContent = profile ? 'Edit profile' : 'New profile'
-  $('p-name').value = profile?.name ?? ''
-  $('p-scope').value = profile?.scope ?? 'sites'
-  $('p-term').value = profile?.hosts?.join(', ') ?? profile?.keyword ?? ''
-  $('p-range').value = profile?.range ?? '24h'
-  $('p-history').checked = profile?.history ?? true
-  $('p-cache').checked = profile?.cache ?? false
-  $('p-siteData').checked = profile?.siteData ?? false
-  $('p-freq').value = freq ?? (profile?.schedule ? s.freq : 'none')
-  $('p-time').value = s.time
-  $('p-backup').checked = s.backup
-  $('p-notify').checked = s.notify
+  nameInput.value = profile?.name ?? ''
+  scopeSelect.value = profile?.scope ?? 'sites'
+  termInput.value =
+    profile?.scope === 'sites' ? profile.hosts.join(', ') : profile?.scope === 'keyword' ? profile.keyword : ''
+  rangeSelect.value = profile?.range ?? '24h'
+  historyBox.checked = profile?.history ?? true
+  cacheBox.checked = profile?.cache ?? false
+  siteDataBox.checked = profile?.siteData ?? false
+  freqSelect.value = freq ?? (profile?.schedule ? s.freq : 'none')
+  timeInput.value = s.time
+  backupBox.checked = s.backup
+  notifyBox.checked = s.notify
   $('p-delete').hidden = !profile
   $('p-error').textContent = ''
   drawEditor()
-  $('editor').showModal()
+  editor.showModal()
 }
 
 $('new-profile').onclick = () => openEditor(null)
-$('p-scope').onchange = () => {
-  $('p-term').value = ''
+scopeSelect.onchange = () => {
+  termInput.value = ''
   drawEditor()
 }
-$('p-range').onchange = $('p-freq').onchange = $('p-term').onchange = $('p-siteData').onchange = drawEditor
-$('p-cancel').onclick = () => $('editor').close()
+rangeSelect.onchange = freqSelect.onchange = termInput.onchange = siteDataBox.onchange = drawEditor
+$('p-cancel').onclick = () => editor.close()
 $('p-delete').onclick = () => {
-  const { id } = editing
+  const id = editing?.id
   changeProfiles((all) => all.filter((p) => p.id !== id))
-  $('editor').close()
+  editor.close()
 }
 $('editor-form').onsubmit = (e) => {
   e.preventDefault()
-  const freq = $('p-freq').value
-  const profile = {
-    id: editing?.id ?? crypto.randomUUID(),
-    name: $('p-name').value.trim(),
-    scope: $('p-scope').value,
-    range: $('p-range').value,
-    history: $('p-history').checked,
-    cache: $('p-cache').checked,
-    siteData: $('p-siteData').checked,
-    schedule: null,
-  }
-  const fail = (text, field) => {
+  const freq = pickedFreq()
+  const name = nameInput.value.trim()
+  const scope = pickedScope()
+  const history = historyBox.checked
+  const cache = cacheBox.checked
+  const siteData = siteDataBox.checked
+  const fail = (text: string, field: HTMLElement) => {
     $('p-error').textContent = text
-    $(field).focus()
+    field.focus()
   }
-  if (!profile.name) return fail('Give the profile a name', 'p-name')
-  if (profile.scope === 'sites') {
-    const { hosts, invalid } = parseHosts($('p-term').value)
-    if (invalid.length || !hosts.length) return fail('Enter full addresses, such as example.com', 'p-term')
-    profile.hosts = hosts
-  }
-  if (profile.scope === 'keyword') {
-    profile.keyword = $('p-term').value.trim()
-    if (!profile.keyword) return fail('Enter a word to look for', 'p-term')
-  }
-  if (!profile.history && !profile.cache && !profile.siteData)
-    return fail('Choose at least one thing to clear', 'p-history')
+  if (!name) return fail('Give the profile a name', nameInput)
+  let query: Query
+  if (scope === 'sites') {
+    const { hosts, invalid } = parseHosts(termInput.value)
+    if (invalid.length || !hosts.length) return fail('Enter full addresses, such as example.com', termInput)
+    query = { scope, hosts }
+  } else if (scope === 'keyword') {
+    const keyword = termInput.value.trim()
+    if (!keyword) return fail('Enter a word to look for', termInput)
+    query = { scope, keyword }
+  } else query = { scope }
+  if (!history && !cache && !siteData) return fail('Choose at least one thing to clear', historyBox)
+  let schedule: Schedule | null = null
   if (freq !== 'none') {
-    const time = $('p-time').value
-    if (!time && (freq === 'day' || freq === 'days')) return fail('Choose a time', 'p-time')
-    const on = editing?.schedule?.on ?? true
-    profile.schedule = {
+    const time = timeInput.value
+    if (!time && (freq === 'day' || freq === 'days')) return fail('Choose a time', timeInput)
+    schedule = {
       freq,
       days,
       time: time || '18:00',
-      backup: $('p-backup').checked,
-      notify: $('p-notify').checked,
-      on,
+      backup: backupBox.checked,
+      notify: notifyBox.checked,
+      on: editing?.schedule?.on ?? true,
     }
+  }
+  const profile: Profile = {
+    ...query,
+    id: editing?.id ?? crypto.randomUUID(),
+    name,
+    range: pickedRange(),
+    history,
+    cache,
+    siteData,
+    schedule,
   }
   changeProfiles((all) =>
     all.some((p) => p.id === profile.id) ? all.map((p) => (p.id === profile.id ? profile : p)) : [...all, profile],
   )
-  $('editor').close()
+  editor.close()
 }
 
-/* ---------- Recent runs ---------- */
-
 const SHORT = 10
+const NO_BACKUP: Partial<Record<Run['result'], string>> = {
+  empty: 'None needed',
+  'no-backup': "Couldn't save",
+  failed: 'None',
+}
 let allRuns = false
 
 async function drawRuns() {
-  const { runs = [] } = await chrome.storage.local.get('runs')
+  const { runs = [] } = await chrome.storage.local.get<{ runs?: Run[] }>('runs')
   const files = new Map((await chrome.downloads.search({})).map((d) => [d.id, d.exists]))
   $('runs-table').hidden = !runs.length
   $('no-runs').hidden = runs.length > 0
@@ -288,16 +311,15 @@ async function drawRuns() {
         'no-backup': 'Skipped, nothing cleared',
         failed: 'Something went wrong',
       }[r.result]
-      let backup =
-        { empty: 'None needed', 'no-backup': "Couldn't save", failed: 'None' }[r.result] ??
-        (r.deleted ? 'Off' : 'None needed')
-      if (r.file)
-        backup = files.get(r.file.id)
+      const { file } = r
+      let backup: Node | string = NO_BACKUP[r.result] ?? (r.deleted ? 'Off' : 'None needed')
+      if (file)
+        backup = files.get(file.id)
           ? el('button', {
               type: 'button',
               className: 'link link-underline min-h-8 p-0',
               textContent: 'Show file',
-              onclick: () => chrome.downloads.show(r.file.id),
+              onclick: () => chrome.downloads.show(file.id),
             })
           : 'Removed'
       const when = describeMoment(r.at)
@@ -333,30 +355,29 @@ chrome.storage.local.onChanged.addListener(async (changes) => {
   }
 })
 
-/* ---------- Backups and theme ---------- */
+const offerBackup = inputById('offer-backup')
+offerBackup.checked = settings.offerBackup
+offerBackup.onchange = () => saveSettings({ offerBackup: offerBackup.checked })
 
-$('offer-backup').checked = settings.offerBackup
-$('offer-backup').onchange = (e) => saveSettings({ offerBackup: e.target.checked })
-for (const [name, key] of [
-  ['format', 'backupFormat'],
-  ['theme', 'theme'],
-]) {
-  for (const input of document.querySelectorAll(`input[name=${name}]`)) {
-    input.checked = input.value === settings[key]
-    input.onchange = () => {
-      saveSettings({ [key]: input.value })
-      if (key === 'theme') window.setTheme(input.value)
-    }
+function bindRadios<T extends string>(name: string, current: T, onPick: (value: T) => void) {
+  for (const input of document.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)) {
+    input.checked = input.value === current
+    input.onchange = () => onPick(input.value as T)
   }
 }
-$('keep-backups').value = settings.scheduledBackups
-$('keep-backups').onchange = (e) => saveSettings({ scheduledBackups: Number(e.target.value) })
+bindRadios<BackupFormat>('format', settings.backupFormat, (backupFormat) => saveSettings({ backupFormat }))
+bindRadios<Theme>('theme', settings.theme, (theme) => {
+  saveSettings({ theme })
+  window.setTheme(theme)
+})
+
+const keepBackups = $('keep-backups', HTMLSelectElement)
+keepBackups.value = String(settings.scheduledBackups)
+keepBackups.onchange = () => saveSettings({ scheduledBackups: Number(keepBackups.value) })
 
 drawKeepList()
 drawProfiles()
 await drawRuns()
-
-/* ---------- Pages ---------- */
 
 // "#runs" is the list of recent runs, on the Profiles page.
 function openPage() {
@@ -364,8 +385,8 @@ function openPage() {
   for (const id of ['profiles', 'settings']) {
     const link = document.querySelector(`nav a[href='#${id}']`)
     $(id).hidden = id !== page
-    if (id === page) link.setAttribute('aria-current', 'page')
-    else link.removeAttribute('aria-current')
+    if (id === page) link?.setAttribute('aria-current', 'page')
+    else link?.removeAttribute('aria-current')
   }
   document.title = page === 'profiles' ? 'TidyTrail profiles' : 'TidyTrail settings'
   if (location.hash === '#runs') $('runs').scrollIntoView()

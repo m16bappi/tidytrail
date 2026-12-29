@@ -1,34 +1,45 @@
-import { isKept, matchesQuery } from './match.js'
+import { isKept, matchesQuery } from '@/lib/match'
+import type { Bounds, Found, FoundVisit, KeptSite, Query, Visit } from '@/lib/types'
 
 const BATCH = 50
 
 /** Runs fn over items, a batch at a time. */
-export async function inBatches(items, fn, onBatch) {
+export async function inBatches<T>(items: T[], fn: (item: T) => unknown, onBatch?: (done: number) => unknown) {
   for (let i = 0; i < items.length; i += BATCH) {
-    await Promise.all(items.slice(i, i + BATCH).map(fn))
+    await Promise.all(items.slice(i, i + BATCH).map((item) => fn(item)))
     if ((await onBatch?.(Math.min(i + BATCH, items.length))) === false) return false
   }
   return true
 }
 
+/** The pages in history that have an address, which Chrome's types say may be missing. */
+async function findPages({ start, end }: Bounds) {
+  const items = await chrome.history.search({ text: '', startTime: start, endTime: end, maxResults: 0 })
+  return items.flatMap(({ url, title }) => (url ? [{ url, title }] : []))
+}
+
+const timesOf = async (url: string) => (await chrome.history.getVisits({ url })).flatMap((v) => v.visitTime ?? [])
+
 /**
  * Finds every visit that matches, split into those to clear and those the keep list protects.
  * Newest first. Returns null if isCurrent() turns false, because the user changed the options.
  */
-export async function scan(query, bounds, keepList, isCurrent = () => true) {
-  const items = await chrome.history.search({ text: '', startTime: bounds.start, endTime: bounds.end, maxResults: 0 })
+export async function scan(
+  query: Query,
+  bounds: Bounds,
+  keepList: KeptSite[],
+  isCurrent = () => true,
+): Promise<Found | null> {
+  const pages = await findPages(bounds)
   if (!isCurrent()) return null
-  const visits = []
-  const matching = items.filter((item) => item.url && matchesQuery(item, query))
+  const visits: FoundVisit[] = []
   const finished = await inBatches(
-    matching,
-    async (item) => {
-      const kept = isKept(item.url, keepList)
-      const seen = new Set()
-      for (const v of await chrome.history.getVisits({ url: item.url })) {
-        if (v.visitTime < bounds.start || v.visitTime >= bounds.end || seen.has(v.visitTime)) continue
-        seen.add(v.visitTime)
-        visits.push({ url: item.url, title: item.title || '', time: v.visitTime, kept })
+    pages.filter((page) => matchesQuery(page, query)),
+    async ({ url, title }) => {
+      const kept = isKept(url, keepList)
+      for (const time of new Set(await timesOf(url))) {
+        if (time < bounds.start || time >= bounds.end) continue
+        visits.push({ url, title: title || '', time, kept })
       }
     },
     () => isCurrent(),
@@ -40,38 +51,35 @@ export async function scan(query, bounds, keepList, isCurrent = () => true) {
 }
 
 /** Times of protected visits, so a delete that works by time can never hit one. */
-async function protectedTimes(start, end, keepList) {
-  const times = new Set()
+async function protectedTimes(bounds: Bounds, keepList: KeptSite[]) {
+  const times = new Set<number>()
   if (!keepList.length) return times
-  const items = await chrome.history.search({ text: '', startTime: start, endTime: end, maxResults: 0 })
+  const pages = await findPages(bounds)
   await inBatches(
-    items.filter((i) => isKept(i.url, keepList)),
-    async (item) => {
-      for (const v of await chrome.history.getVisits({ url: item.url })) times.add(v.visitTime)
+    pages.filter((page) => isKept(page.url, keepList)),
+    async ({ url }) => {
+      for (const time of await timesOf(url)) times.add(time)
     },
   )
   return times
 }
-
-const timesOf = async (url) => (await chrome.history.getVisits({ url })).map((v) => v.visitTime)
 
 /**
  * Deletes exactly the given visits and returns how many are really gone.
  * chrome.history.deleteUrl removes every visit to a page, even outside the chosen dates, so it is used
  * only when all of a page's visits were chosen. Otherwise each visit is removed by its own timestamp.
  */
-export async function deleteVisits(visits, keepList, onProgress) {
-  const byUrl = new Map()
+export async function deleteVisits(visits: Visit[], keepList: KeptSite[], onProgress?: (deleted: number) => unknown) {
+  const byUrl = new Map<string, Set<number>>()
   let earliest = Infinity
   let latest = 0
   for (const v of visits) {
     if (isKept(v.url, keepList)) continue // checked again here, in case the list changed after the preview
-    if (!byUrl.has(v.url)) byUrl.set(v.url, new Set())
-    byUrl.get(v.url).add(v.time)
+    byUrl.set(v.url, (byUrl.get(v.url) ?? new Set()).add(v.time))
     earliest = Math.min(earliest, v.time)
     latest = Math.max(latest, v.time)
   }
-  const guard = byUrl.size ? await protectedTimes(earliest, latest + 1, keepList) : new Set()
+  const guard = byUrl.size ? await protectedTimes({ start: earliest, end: latest + 1 }, keepList) : new Set<number>()
   let deleted = 0
   await inBatches(
     [...byUrl],

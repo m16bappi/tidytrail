@@ -1,4 +1,11 @@
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
+import type { Theme } from '@/lib/types'
+
+declare global {
+  interface Window {
+    setTheme(choice: Theme): void
+  }
+}
 
 // Runs before the page draws, so a dark theme never flashes white.
 export default defineUnlistedScript(() => {

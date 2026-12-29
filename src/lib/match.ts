@@ -1,14 +1,15 @@
 // Pure rules for deciding which visits match. No Chrome APIs here, so it can be unit tested.
+import type { Bounds, FormRange, KeptSite, Query, RangeId } from '@/lib/types'
 
-const stripWww = (host) => host.replace(/^www\./, '')
+const stripWww = (host: string) => host.replace(/^www\./, '')
 
 /** "https://www.YouTube.com/watch" -> "youtube.com". Returns null if it is not a website address. */
-export function parseHost(input) {
-  const text = String(input ?? '').trim()
+export function parseHost(input: string) {
+  const text = input.trim()
   if (!text || /\s/.test(text)) return null
   const scheme = text.match(/^([a-z][a-z\d+.-]*):\/\//i)
   if (scheme && !/^https?$/i.test(scheme[1])) return null
-  let host
+  let host: string
   try {
     host = new URL(scheme ? text : `http://${text}`).hostname
   } catch {
@@ -21,12 +22,10 @@ export function parseHost(input) {
 }
 
 /** "youtube.com, reddit.com" -> { hosts: [...], invalid: [...] } */
-export function parseHosts(input) {
-  const hosts = []
-  const invalid = []
-  for (const part of String(input ?? '')
-    .split(/[\s,]+/)
-    .filter(Boolean)) {
+export function parseHosts(input: string) {
+  const hosts: string[] = []
+  const invalid: string[] = []
+  for (const part of input.split(/[\s,]+/).filter(Boolean)) {
     const host = parseHost(part)
     if (!host) invalid.push(part)
     else if (!hosts.includes(host)) hosts.push(host)
@@ -35,7 +34,7 @@ export function parseHosts(input) {
 }
 
 /** Host of a web page in history, without "www.". Null for chrome://, file:// and so on. */
-export function hostOf(url) {
+export function hostOf(url: string) {
   try {
     const u = new URL(url)
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
@@ -46,17 +45,17 @@ export function hostOf(url) {
 }
 
 /** The leading dot matters: "example.com" must not match "notexample.com". */
-export function hostMatches(host, site, includeSubdomains = true) {
+export function hostMatches(host: string | null, site: string, includeSubdomains = true) {
   if (!host || !site) return false
   return host === site || (includeSubdomains && host.endsWith(`.${site}`))
 }
 
-export function isKept(url, keepList) {
+export function isKept(url: string, keepList: KeptSite[]) {
   const host = hostOf(url)
   return host !== null && keepList.some((k) => hostMatches(host, k.host, k.subdomains))
 }
 
-function decoded(url) {
+function decoded(url: string) {
   try {
     return decodeURIComponent(url.replace(/\+/g, ' '))
   } catch {
@@ -64,8 +63,8 @@ function decoded(url) {
   }
 }
 
-/** query.scope is "all", "sites" (with hosts) or "keyword" (with keyword). An incomplete query matches nothing. */
-export function matchesQuery(item, query) {
+/** An incomplete query matches nothing. */
+export function matchesQuery(item: { url: string; title?: string }, query: Query) {
   if (query.scope === 'all') return true
   if (query.scope === 'sites') {
     const host = hostOf(item.url)
@@ -80,17 +79,17 @@ export function matchesQuery(item, query) {
 }
 
 const HOUR = 3600e3
-export const RANGES = {
+export const RANGES: Record<RangeId, { ms: number; label: string }> = {
   '15m': { ms: HOUR / 4, label: 'the last 15 minutes' },
   '1h': { ms: HOUR, label: 'the last hour' },
   '24h': { ms: 24 * HOUR, label: 'the last 24 hours' },
   '7d': { ms: 7 * 24 * HOUR, label: 'the last 7 days' },
-  '1mo': { label: 'the past month' }, // a calendar month, so its length varies
+  '1mo': { ms: 28 * 24 * HOUR, label: 'the past month' }, // the shortest month; rangeBounds uses the calendar
   ever: { ms: Infinity, label: 'all time' },
 }
 
 /** The same day and time one month earlier, or that month's last day if it is shorter. */
-function monthBefore(now) {
+function monthBefore(now: number) {
   const d = new Date(now)
   const day = d.getDate()
   d.setMonth(d.getMonth() - 1)
@@ -98,13 +97,15 @@ function monthBefore(now) {
   return d.getTime()
 }
 
-const localDay = (ymd) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd ?? '')
-  return m ? new Date(+m[1], m[2] - 1, +m[3]) : null
+const localDay = (ymd = '') => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd)
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null
 }
 
-/** Returns { start, end } in ms (start included, end excluded), or null when the dates are not usable. */
-export function rangeBounds(range, now, from, to) {
+/** Returns null when the dates are not usable. */
+export function rangeBounds(range: RangeId, now: number): Bounds
+export function rangeBounds(range: FormRange, now: number, from?: string, to?: string): Bounds | null
+export function rangeBounds(range: FormRange, now: number, from?: string, to?: string): Bounds | null {
   if (range === 'dates') {
     const a = localDay(from)
     const b = localDay(to)
