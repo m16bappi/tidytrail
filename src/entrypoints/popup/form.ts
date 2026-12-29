@@ -1,15 +1,15 @@
 // The Custom tab: choose what to clear.
-import { allowedExtras, blockedExtras } from '@/lib/extras'
 import type { Blocked } from '@/lib/extras'
-import { parseHost, parseHosts, rangeBounds } from '@/lib/match'
 import { settings } from '@/lib/preferences'
 import { updateProfiles } from '@/lib/storage'
-import { extrasName, isoDay, plural } from '@/lib/text'
 import type { Found, Profile } from '@/lib/types'
+import { extrasName, isoDay, plural } from '@/lib/text'
 import { $, buttonById, el, inputById } from '@/lib/ui'
-import { picked, search, startSearch } from '@/entrypoints/popup/choices'
-import type { Choices, Selection } from '@/entrypoints/popup/choices'
 import { openPreview } from '@/entrypoints/popup/preview'
+import { allowedExtras, blockedExtras } from '@/lib/extras'
+import { parseHost, parseHosts, rangeBounds } from '@/lib/match'
+import type { Choices, Selection } from '@/entrypoints/popup/choices'
+import { picked, search, startSearch } from '@/entrypoints/popup/choices'
 import { backToTabs, onTabOpen, openTab } from '@/entrypoints/popup/navigation'
 
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })

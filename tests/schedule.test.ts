@@ -1,7 +1,7 @@
-import assert from 'node:assert/strict'
 import { test } from 'bun:test'
-import { betterRange, describeMoment, describeSchedule, longestGap, newSchedule, nextRun } from '@/lib/schedule'
+import assert from 'node:assert/strict'
 import type { Schedule } from '@/lib/types'
+import { betterRange, describeMoment, describeSchedule, longestGap, newSchedule, nextRun } from '@/lib/schedule'
 
 const at = (year: number, month: number, day: number, hour: number, minute = 0) =>
   new Date(year, month, day, hour, minute).getTime()

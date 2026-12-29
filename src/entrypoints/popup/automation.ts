@@ -1,14 +1,14 @@
 // The schedule of one saved profile.
 import { RANGES } from '@/lib/match'
 import { settings } from '@/lib/preferences'
-import { betterRange, describeSchedule, newSchedule, scheduleWarning } from '@/lib/schedule'
 import { updateProfiles } from '@/lib/storage'
-import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
-import type { Profile, RangeId, Schedule } from '@/lib/types'
 import { $, drawDays, inputById, radios } from '@/lib/ui'
-import { formOf, pick, picked, search, startSearch } from '@/entrypoints/popup/choices'
 import { openProfile } from '@/entrypoints/popup/preview'
+import type { Profile, RangeId, Schedule } from '@/lib/types'
 import { openTab, show } from '@/entrypoints/popup/navigation'
+import { formOf, pick, picked, search, startSearch } from '@/entrypoints/popup/choices'
+import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
+import { betterRange, describeSchedule, newSchedule, scheduleWarning } from '@/lib/schedule'
 
 const time = inputById('time')
 let edited: { profile: Profile; schedule: Schedule; range: RangeId } | null = null // changes that are not saved yet

@@ -1,5 +1,5 @@
-import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import type { Theme } from '@/lib/types'
+import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 
 declare global {
   interface Window {

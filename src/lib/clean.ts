@@ -1,8 +1,8 @@
 // One clean at a time: save the backup, delete the visits, then clear cached files and site data.
-import { backupName, toBackup } from '@/lib/backup'
 import { clearExtras } from '@/lib/extras'
-import { deleteVisits } from '@/lib/history'
 import { getSettings } from '@/lib/storage'
+import { deleteVisits } from '@/lib/history'
+import { backupName, toBackup } from '@/lib/backup'
 import type { BackupFile, CreateFileMessage, Extras, ExtrasRequest, Visit } from '@/lib/types'
 
 interface CleanOptions {

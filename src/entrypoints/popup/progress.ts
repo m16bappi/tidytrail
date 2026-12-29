@@ -1,8 +1,8 @@
 // Progress of a clean, and what it did.
-import { clearJob, onJobChange } from '@/lib/storage'
-import { extrasName, ExtrasName, plural } from '@/lib/text'
 import type { Job } from '@/lib/types'
 import { $, el, showFileButton } from '@/lib/ui'
+import { clearJob, onJobChange } from '@/lib/storage'
+import { extrasName, ExtrasName, plural } from '@/lib/text'
 import { openTab, show } from '@/entrypoints/popup/navigation'
 
 const STALE = 45_000 // the background script saves the job at least every 10 seconds

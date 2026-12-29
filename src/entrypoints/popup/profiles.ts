@@ -1,13 +1,13 @@
 // The Saved profiles tab.
-import { settings } from '@/lib/preferences'
-import { describeMoment, describeSchedule } from '@/lib/schedule'
-import { getRuns } from '@/lib/storage'
-import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
-import type { Extras, Profile } from '@/lib/types'
 import { $, el } from '@/lib/ui'
-import { formOf, search, startSearch } from '@/entrypoints/popup/choices'
+import { getRuns } from '@/lib/storage'
+import { settings } from '@/lib/preferences'
+import type { Extras, Profile } from '@/lib/types'
 import { openProfile } from '@/entrypoints/popup/preview'
 import { openSchedule } from '@/entrypoints/popup/automation'
+import { describeMoment, describeSchedule } from '@/lib/schedule'
+import { formOf, search, startSearch } from '@/entrypoints/popup/choices'
+import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
 import { backToTabs, onTabOpen, openSettings, openTab } from '@/entrypoints/popup/navigation'
 
 const icon = (d: string, color = '') =>

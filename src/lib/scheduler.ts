@@ -1,11 +1,11 @@
 // Runs saved profiles on their schedules.
-import { clean, inTurn } from '@/lib/clean'
-import { allowedExtras } from '@/lib/extras'
 import { scan } from '@/lib/history'
-import { rangeBounds } from '@/lib/match'
 import { nextRun } from '@/lib/schedule'
-import { addRun, getSettings } from '@/lib/storage'
+import { rangeBounds } from '@/lib/match'
+import { clean, inTurn } from '@/lib/clean'
 import { describeResult } from '@/lib/text'
+import { allowedExtras } from '@/lib/extras'
+import { addRun, getSettings } from '@/lib/storage'
 import type { Profile, Run, Schedule } from '@/lib/types'
 
 const ALARM = 'next-clean'

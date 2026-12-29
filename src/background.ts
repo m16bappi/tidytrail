@@ -1,10 +1,10 @@
 // Cleaning runs here, not in the popup, so closing the popup cannot stop it halfway.
-import { defineBackground } from 'wxt/utils/define-background'
-import { clean, inTurn } from '@/lib/clean'
-import { runDue, runOnOpen } from '@/lib/scheduler'
 import { saveJob } from '@/lib/storage'
-import type { Job, Message } from '@/lib/types'
+import { clean, inTurn } from '@/lib/clean'
 import { openSettingsPage } from '@/lib/ui'
+import type { Job, Message } from '@/lib/types'
+import { runDue, runOnOpen } from '@/lib/scheduler'
+import { defineBackground } from 'wxt/utils/define-background'
 
 export default defineBackground({
   type: 'module',

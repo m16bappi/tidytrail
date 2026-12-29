@@ -1,14 +1,14 @@
 // What a clean would delete, before it starts.
+import { getJob } from '@/lib/storage'
 import { rangeBounds } from '@/lib/match'
 import { settings } from '@/lib/preferences'
-import { getJob } from '@/lib/storage'
-import { extrasName, plural, shortExtras } from '@/lib/text'
-import type { CleanMessage, FoundVisit, Profile } from '@/lib/types'
-import { $, buttonById, el, inputById } from '@/lib/ui'
-import { about, describeRange, formOf, search } from '@/entrypoints/popup/choices'
-import type { Choices, Selection } from '@/entrypoints/popup/choices'
 import { drawJob } from '@/entrypoints/popup/progress'
+import { $, buttonById, el, inputById } from '@/lib/ui'
+import { extrasName, plural, shortExtras } from '@/lib/text'
 import { backToTabs, show } from '@/entrypoints/popup/navigation'
+import type { CleanMessage, FoundVisit, Profile } from '@/lib/types'
+import type { Choices, Selection } from '@/entrypoints/popup/choices'
+import { about, describeRange, formOf, search } from '@/entrypoints/popup/choices'
 
 const PAGE = 200
 

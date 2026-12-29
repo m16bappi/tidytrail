@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict'
 import { test } from 'bun:test'
+import assert from 'node:assert/strict'
+import type { Query, RangeId } from '@/lib/types'
 import { backupName, toBackup } from '@/lib/backup'
 import { hostMatches, hostOf, isKept, matchesQuery, parseHost, parseHosts, rangeBounds } from '@/lib/match'
-import type { Query, RangeId } from '@/lib/types'
 
 test('parseHost cleans up what people type', () => {
   for (const [input, host] of [

@@ -1,10 +1,10 @@
 // What to clear: reading the choices, describing them, and finding the visits.
-import { allowedExtras } from '@/lib/extras'
 import { scan } from '@/lib/history'
-import { rangeBounds, RANGES } from '@/lib/match'
+import { allowedExtras } from '@/lib/extras'
 import { settings } from '@/lib/preferences'
-import type { Extras, FormRange, Found, Profile, Query, Schedule } from '@/lib/types'
 import { pickRadio, radios } from '@/lib/ui'
+import { rangeBounds, RANGES } from '@/lib/match'
+import type { Extras, FormRange, Found, Profile, Query, Schedule } from '@/lib/types'
 
 /** What to clear, from the form or from a saved profile. */
 export interface Choices extends Extras {
