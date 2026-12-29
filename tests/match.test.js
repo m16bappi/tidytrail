@@ -58,6 +58,15 @@ test('date ranges cover whole local days', () => {
   assert.equal(rangeBounds('nonsense', now), null);
 });
 
+test('15 minutes and one month reach back the right amount', () => {
+  const at = (...parts) => new Date(...parts).getTime();
+  const now = at(2026, 11, 29, 12);
+  assert.equal(rangeBounds('15m', now).start, at(2026, 11, 29, 11, 45));
+  assert.equal(rangeBounds('1mo', now).start, at(2026, 10, 29, 12));
+  assert.equal(rangeBounds('1mo', at(2026, 0, 15, 12)).start, at(2025, 11, 15, 12)); // across a new year
+  assert.equal(rangeBounds('1mo', at(2026, 2, 31, 12)).start, at(2026, 1, 28, 12)); // February has no 31st
+});
+
 test('CSV backups are quoted and cannot run spreadsheet formulas', () => {
   const visits = [{ url: 'https://a.com/', title: '=HYPERLINK("x"), hi', time: 0 }];
   assert.equal(toBackup(visits, 'csv').text, '\ufeffvisited_at,title,url\r\n"1970-01-01T00:00:00.000Z","\'=HYPERLINK(""x""), hi","https://a.com/"\r\n');

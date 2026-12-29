@@ -17,7 +17,7 @@
 - [x] Clear all history
 - [x] Clear a specific website
 - [x] Clear the current site
-- [x] Clear by time range (last hour, 24 hours, 7 days, 4 weeks, custom)
+- [x] Clear by time range (last 15 minutes, hour, 24 hours, 7 days, 1 month, custom)
 - [x] Clear by keyword in the title or URL
 - [x] Search and select individual entries
 - [x] Keep list: sites that are never deleted
@@ -33,7 +33,7 @@
 - [x] Decide and test how subdomains are handled
 - [x] Works with a very large history
 - [x] Warn that synced devices may also lose the deleted history
-- [ ] Try every option in everyday Chrome, including "This site" from the toolbar
+- [x] Try every option in everyday Chrome, including "This site" from the toolbar
 
 ## Version 1: launch
 

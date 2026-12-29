@@ -79,12 +79,22 @@ export function matchesQuery(item, query) {
 
 const HOUR = 3600e3;
 export const RANGES = {
+  '15m': { ms: HOUR / 4, label: 'the last 15 minutes' },
   '1h': { ms: HOUR, label: 'the last hour' },
   '24h': { ms: 24 * HOUR, label: 'the last 24 hours' },
   '7d': { ms: 7 * 24 * HOUR, label: 'the last 7 days' },
-  '4w': { ms: 28 * 24 * HOUR, label: 'the last 4 weeks' },
+  '1mo': { label: 'the past month' }, // a calendar month, so its length varies
   ever: { ms: Infinity, label: 'all time' },
 };
+
+/** The same day and time one month earlier, or that month's last day if it is shorter. */
+function monthBefore(now) {
+  const d = new Date(now);
+  const day = d.getDate();
+  d.setMonth(d.getMonth() - 1);
+  if (d.getDate() !== day) d.setDate(0);
+  return d.getTime();
+}
 
 const localDay = (ymd) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd ?? '');
@@ -102,5 +112,6 @@ export function rangeBounds(range, now, from, to) {
   }
   const r = RANGES[range];
   if (!r) return null;
-  return { start: Math.max(0, now - r.ms), end: now };
+  const start = range === '1mo' ? monthBefore(now) : now - r.ms;
+  return { start: Math.max(0, start), end: now };
 }
