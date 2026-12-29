@@ -21,24 +21,34 @@ A Chrome extension for clearing browsing history safely: preview what will be de
 
 ## Try it in Chrome
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Choose **Load unpacked** and select the `extension` folder.
-3. Pin TidyTrail from the puzzle-piece menu.
+1. Run `bun install`, then `bun run build`.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the `dist/chrome-mv3` folder.
+4. Pin TidyTrail from the puzzle-piece menu.
 
 Deleted history can't be restored, so try it in a separate Chrome profile first.
 
 ## Development
 
-There is no build step. After changing a file, reload the extension on `chrome://extensions`.
+Built with [WXT](https://wxt.dev), [Tailwind CSS](https://tailwindcss.com) and [Bun](https://bun.sh).
+
+- `bun run dev`: opens a separate Chrome with the extension, and reloads it after each change
+- `bun run build`: builds `dist/chrome-mv3`
+- `bun run zip`: builds the file for the Chrome Web Store
+- `bun run test`: runs the unit tests
+- `bun run lint` and `bun run lint:fix`: check the code and the Tailwind classes
+- `bun run format`: formats everything with Prettier
 
 ```
-extension/            Load this folder in Chrome
-  manifest.json       Name, permissions and entry points
+wxt.config.ts         Name, permissions and build settings
+src/
   background.js       Starts cleans, from the popup or a schedule
-  theme.js, ui.css    Light and dark theme, common styles
-  popup/              The toolbar popup: choose, preview, result
-  options/            The Settings and Profiles pages
-  offscreen/          Hidden page that creates the backup file
+  entrypoints/        The pages
+    popup/            The toolbar popup: choose, preview, result
+    options/          The Settings and Profiles pages
+    offscreen/        Hidden page that creates the backup file
+  theme.js            Sets light or dark before the page draws
+  app.css             Tailwind setup, light and dark colors, shared component classes
   lib/                Logic used by more than one part
     match.js          Which visits match, and what the keep list protects
     history.js        Finding and deleting visits
@@ -49,13 +59,11 @@ extension/            Load this folder in Chrome
     profiles.js       Wording for saved profiles
     backup.js         CSV and JSON files
     settings.js       Saved settings
-  assets/
-    icons/            SVG source, and the PNG sizes Chrome requires
-    fonts/            Bundled fonts and their licenses
+public/               Copied as is
+  icons/              SVG source, and the PNG sizes Chrome requires
+  fonts/              Bundled fonts and their licenses
 tests/                Unit tests
 ```
-
-Run the unit tests with [Bun](https://bun.sh): `bun test`.
 
 ## Permissions
 

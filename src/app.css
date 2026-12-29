@@ -1,0 +1,206 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url(/fonts/bricolage-grotesque.woff2);
+  font-weight: 200 800;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url(/fonts/instrument-sans.woff2);
+  font-weight: 400 700;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f1f5f3;
+  --line: #d5deda;
+  --edge: #7c918a;
+  --ink: #14302b;
+  --muted: #51665f;
+  --keep: #12574a;
+  --keep-soft: #dcede7;
+  --clear: #b8430f;
+  --on-fill: #fdfffe;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #10201c;
+  --surface: #19302a;
+  --line: #2f4a42;
+  --edge: #71877f;
+  --ink: #eaf3f0;
+  --muted: #a3b8b1;
+  --keep: #7fd6bf;
+  --keep-soft: #1f443a;
+  --clear: #ff9a66;
+  --on-fill: #0b201a;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-keep: var(--keep);
+  --color-keep-soft: var(--keep-soft);
+  --color-clear: var(--clear);
+  --color-on-fill: var(--on-fill);
+
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+
+  /* Pixels, not rem: the popup is a fixed 380 by 600, so it must not grow with the browser's font size. */
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 15px;
+  --text-lg--line-height: 22px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+}
+
+/* Outside the layers, because Chrome adds its own unlayered body font to extension pages. */
+body {
+  @apply bg-page font-sans text-base text-ink;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold tracking-[-0.01em];
+  }
+  h1:focus {
+    outline: none;
+  } /* focused by script so screen readers announce a new screen */
+  strong {
+    @apply font-semibold;
+  }
+  button,
+  a,
+  label:has(input),
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  :focus-visible {
+    outline: 3px solid var(--keep);
+    outline-offset: 2px;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply m-0 size-5 flex-none accent-keep;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+}
+
+@layer components {
+  .brand {
+    @apply flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em];
+  }
+  .brand svg {
+    @apply size-7;
+  }
+
+  .btn {
+    @apply min-h-12 rounded-lg border border-edge bg-page px-4 text-[15px] font-semibold;
+  }
+  .btn-primary {
+    @apply border-transparent bg-keep text-on-fill;
+  }
+  .btn-danger {
+    @apply border-transparent bg-clear text-on-fill;
+  }
+  .link {
+    @apply min-h-11 px-2 font-semibold text-keep;
+  }
+  .link-underline {
+    @apply underline underline-offset-3;
+  }
+
+  .field {
+    @apply h-11 w-full rounded-md border border-edge bg-page px-3 text-[15px] placeholder:text-muted;
+  }
+  .label {
+    @apply text-[13px] font-semibold;
+  }
+  .check {
+    @apply flex min-h-11 items-center gap-3 font-medium;
+  }
+
+  .day-toggle {
+    @apply h-10.5 rounded-md border border-line text-[13px] font-semibold;
+  }
+  .day-toggle[aria-pressed='true'] {
+    @apply border-keep bg-keep text-on-fill;
+  }
+
+  /* Buttons that are really radio buttons */
+  .pick {
+    @apply relative;
+  }
+  .pick input {
+    @apply absolute inset-0 size-full cursor-pointer opacity-0;
+  }
+  .pick span {
+    @apply grid h-10.5 place-items-center text-[13px] font-medium;
+  }
+  .pick:has(:focus-visible) span {
+    outline: 3px solid var(--keep);
+    outline-offset: 2px;
+  }
+  .options span {
+    @apply rounded-md border border-line;
+  }
+  .options :checked + span {
+    @apply border-2 border-keep bg-keep-soft font-semibold;
+  }
+  .segments span {
+    @apply rounded-[9px] text-muted;
+  }
+  .segments :checked + span {
+    @apply bg-keep font-semibold text-on-fill;
+  }
+
+  .screen {
+    @apply flex h-150 flex-col p-4;
+  }
+  .icon-btn {
+    @apply grid size-11 place-items-center text-muted;
+  }
+  .back {
+    @apply -ml-3 flex items-center gap-0.5 font-semibold;
+  }
+  .back .icon-btn {
+    @apply text-ink;
+  }
+
+  /* A list of statements: a bold line, a quiet line, sometimes a link */
+  .facts > div {
+    @apply flex min-h-15 items-center justify-between gap-3 border-t border-line;
+  }
+  .facts strong {
+    @apply block;
+  }
+  .facts span {
+    @apply text-[13px] wrap-anywhere text-muted;
+  }
+  .facts .link {
+    @apply flex-none underline underline-offset-3;
+  }
+}

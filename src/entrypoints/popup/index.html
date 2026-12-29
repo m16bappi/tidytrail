@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>TidyTrail</title>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="../../app.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body class="h-150 w-95">
+    <main class="screen pt-1" id="home" hidden>
+      <header class="flex items-center justify-between">
+        <span class="brand">
+          <svg aria-hidden="true" viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="8" fill="var(--keep)" />
+            <g fill="var(--on-fill)">
+              <circle cx="7" cy="20.5" r="1.6" opacity=".5" />
+              <circle cx="11" cy="17.5" r="1.8" opacity=".75" />
+            </g>
+            <path
+              d="M14.5 14.2l2.6 2.6 5-7.3"
+              stroke="var(--on-fill)"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          TidyTrail
+        </span>
+        <button type="button" class="icon-btn -mr-2.5" id="settings" aria-label="Settings">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          >
+            <path d="M3 6h7M14 6h3M3 14h3M10 14h7" />
+            <circle cx="12" cy="6" r="2" />
+            <circle cx="8" cy="14" r="2" />
+          </svg>
+        </button>
+      </header>
+      <h1 class="sr-only" tabindex="-1">Clear history</h1>
+      <div
+        class="-mx-4 grid flex-none grid-cols-2 border-b border-line px-4"
+        id="tabs"
+        role="tablist"
+        aria-label="Ways to clear"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="flex h-11 items-center justify-center gap-2 border-b-3 border-transparent text-[15px] font-semibold text-muted aria-selected:border-keep aria-selected:text-ink"
+          id="tab-custom"
+          aria-controls="custom"
+        >
+          Custom
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="flex h-11 items-center justify-center gap-2 border-b-3 border-transparent text-[15px] font-semibold text-muted aria-selected:border-keep aria-selected:text-ink"
+          id="tab-saved"
+          aria-controls="saved"
+        >
+          Saved profiles
+          <span class="min-w-5 rounded-md bg-keep-soft px-1.5 text-[12px]/5 text-ink" id="profile-count"></span>
+        </button>
+      </div>
+
+      <div
+        class="flex min-h-0 flex-1 flex-col justify-between pt-3"
+        id="custom"
+        role="tabpanel"
+        aria-labelledby="tab-custom"
+      >
+        <div class="flex flex-col gap-1.5">
+          <div
+            class="segments grid grid-cols-4 gap-1 rounded-lg bg-surface p-1"
+            id="scope"
+            role="radiogroup"
+            aria-label="What to clear"
+          >
+            <label class="pick">
+              <input type="radio" name="scope" value="all" />
+              <span>Everything</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="scope" value="site" checked />
+              <span>This site</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="scope" value="sites" />
+              <span>Website</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="scope" value="keyword" />
+              <span>Keyword</span>
+            </label>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5" id="term-row">
+          <label class="label" for="term" id="term-label"></label>
+          <input class="field" id="term" type="text" autocomplete="off" spellcheck="false" />
+        </div>
+        <p class="text-muted" id="site-row"></p>
+        <div class="flex flex-col gap-1.5">
+          <span class="label" id="range-label">When you visited</span>
+          <div class="options grid grid-cols-4 gap-1.5" id="range" role="radiogroup" aria-labelledby="range-label">
+            <label class="pick">
+              <input type="radio" name="range" value="15m" />
+              <span>15 min</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="range" value="1h" />
+              <span>1 hour</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="range" value="24h" />
+              <span>24 hours</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="range" value="7d" checked />
+              <span>7 days</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="range" value="1mo" />
+              <span>1 month</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="range" value="ever" />
+              <span>All time</span>
+            </label>
+            <label class="pick col-span-2">
+              <input type="radio" name="range" value="dates" />
+              <span>Choose dates</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5" id="dates" hidden>
+            <input class="field h-10.5 px-2 text-[13px]" id="from" type="date" aria-label="From" />
+            <input class="field h-10.5 px-2 text-[13px]" id="to" type="date" aria-label="To, included" />
+          </div>
+        </div>
+        <div class="rounded-lg bg-surface px-3.5 py-1" id="remove" role="group" aria-label="What to remove">
+          <label
+            class="flex min-h-8.75 items-center gap-3 border-line not-first:border-t has-disabled:cursor-not-allowed has-disabled:text-muted"
+          >
+            <input class="accent-clear" type="checkbox" id="history" checked />
+            <strong>History</strong>
+            <span class="ml-auto min-w-0 truncate text-[13px] font-semibold" id="counts" role="status"></span>
+          </label>
+          <label
+            class="flex min-h-8.75 items-center gap-3 border-line not-first:border-t has-disabled:cursor-not-allowed has-disabled:text-muted"
+          >
+            <input class="accent-clear" type="checkbox" id="cache" checked />
+            <strong>Cached files</strong>
+            <span class="ml-auto min-w-0 truncate text-[13px] text-muted" id="cache-note"></span>
+          </label>
+          <label
+            class="flex min-h-8.75 items-center gap-3 border-line not-first:border-t has-disabled:cursor-not-allowed has-disabled:text-muted"
+          >
+            <input class="accent-clear" type="checkbox" id="siteData" />
+            <strong>Cookies, site data</strong>
+            <span class="ml-auto min-w-0 truncate text-[13px] text-muted" id="siteData-note"></span>
+          </label>
+        </div>
+        <div>
+          <button type="button" class="btn btn-primary w-full" id="go">Preview</button>
+          <button type="button" class="link mt-1.5 min-h-10 w-full" id="save-as">
+            Save these choices as a profile
+          </button>
+          <form class="flex gap-2 pt-3.5" id="name-form" hidden>
+            <input
+              class="field h-10.5 min-w-0 flex-1"
+              id="name"
+              type="text"
+              maxlength="30"
+              autocomplete="off"
+              aria-label="Profile name"
+              placeholder="Profile name"
+            />
+            <button class="min-h-10.5 rounded-md bg-keep-soft px-4 font-semibold">Save</button>
+          </form>
+        </div>
+      </div>
+
+      <div
+        class="flex min-h-0 flex-1 flex-col gap-3 pt-3"
+        id="saved"
+        role="tabpanel"
+        aria-labelledby="tab-saved"
+        hidden
+      >
+        <div class="flex items-center justify-between gap-2 text-sm" id="saved-note" role="status"></div>
+        <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto" id="cards"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="btn" id="new-profile">New profile</button>
+          <button type="button" class="btn" id="manage">Manage</button>
+        </div>
+      </div>
+    </main>
+
+    <main class="screen justify-between pt-1" id="schedule" hidden>
+      <div>
+        <div class="back">
+          <button type="button" class="icon-btn" id="schedule-back" aria-label="Back">
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 4l-6 6 6 6" />
+            </svg>
+          </button>
+          Automatic cleaning
+        </div>
+        <h1 class="truncate text-[24px]/7" id="s-name" tabindex="-1"></h1>
+        <p class="truncate text-muted" id="s-about"></p>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="label" id="freq-label">How often</span>
+        <div class="options grid grid-cols-2 gap-1.5" id="freq" role="radiogroup" aria-labelledby="freq-label">
+          <label class="pick">
+            <input type="radio" name="freq" value="hour" />
+            <span>Every hour</span>
+          </label>
+          <label class="pick">
+            <input type="radio" name="freq" value="day" />
+            <span>Every day</span>
+          </label>
+          <label class="pick">
+            <input type="radio" name="freq" value="days" />
+            <span>On chosen days</span>
+          </label>
+          <label class="pick">
+            <input type="radio" name="freq" value="open" />
+            <span>When Chrome opens</span>
+          </label>
+        </div>
+      </div>
+      <div class="flex flex-col gap-1.5" id="time-row">
+        <label class="label" for="time" id="time-label"></label>
+        <div class="grid grid-cols-7 gap-1" id="days" role="group" aria-label="Days"></div>
+        <input class="field h-10.5" id="time" type="time" required />
+      </div>
+      <div
+        class="flex items-center justify-between gap-2 rounded-lg bg-surface py-2 pr-1.5 pl-3.5 text-sm"
+        id="hint"
+        role="status"
+      >
+        <span>
+          <strong class="block text-clear" id="hint-title"></strong>
+          <span class="text-muted" id="hint-text"></span>
+        </span>
+        <button type="button" class="link link-underline flex-none text-[13px]" id="hint-go"></button>
+      </div>
+      <div>
+        <label class="check min-h-9">
+          <input type="checkbox" id="s-backup" />
+          Save a backup each time
+        </label>
+        <label class="check min-h-9">
+          <input type="checkbox" id="s-notify" />
+          Tell me after each clean
+        </label>
+      </div>
+      <div>
+        <p class="mb-2 text-sm text-muted" id="s-warning">Scheduled cleans delete without asking you first.</p>
+        <div class="flex gap-2">
+          <button type="button" class="btn" id="s-off">Turn off</button>
+          <button type="button" class="btn btn-primary flex-1" id="s-save"></button>
+        </div>
+      </div>
+    </main>
+
+    <main class="screen pt-2" id="preview" hidden>
+      <div class="back">
+        <button type="button" class="icon-btn" data-back aria-label="Back">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 4l-6 6 6 6" />
+          </svg>
+        </button>
+        Preview
+      </div>
+      <h1 class="mt-1 text-[24px]/7" id="preview-title" tabindex="-1"></h1>
+      <div class="flex items-center justify-between gap-2">
+        <p class="min-w-0 truncate text-muted" id="preview-about"></p>
+        <button type="button" class="link -mr-2 flex-none" id="toggle-all"></button>
+      </div>
+      <div
+        class="min-h-0 flex-1 overflow-y-auto border-y border-line"
+        id="list"
+        role="region"
+        aria-label="Matching visits"
+        tabindex="0"
+      ></div>
+      <div class="flex min-h-12 items-center gap-3 border-b border-line" id="extras-too">
+        <svg
+          class="size-5 flex-none fill-none stroke-clear stroke-[1.8]"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+        >
+          <path d="M3 6.5l7-3.5 7 3.5-7 3.5zM3 10.5l7 3.5 7-3.5M3 14l7 3.5 7-3.5" />
+        </svg>
+        <div class="min-w-0">
+          <strong class="block" id="extras-name"></strong>
+          <span class="block truncate text-xs text-muted" id="extras-where"></span>
+        </div>
+      </div>
+      <label class="check" id="backup-row">
+        <input type="checkbox" id="backup" checked />
+        Save a backup of the history first
+      </label>
+      <p class="mb-3 text-sm text-muted">
+        Chrome can't undo this. If sync is on, the visits may also disappear from your other devices.
+      </p>
+      <div class="grid grid-cols-[110px_minmax(0,1fr)] gap-2">
+        <button type="button" class="btn" data-back>Cancel</button>
+        <button type="button" class="btn btn-danger" id="delete"></button>
+      </div>
+    </main>
+
+    <main class="screen pt-2" id="confirm" hidden>
+      <div class="back">
+        <button type="button" class="icon-btn" data-back aria-label="Back">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 4l-6 6 6 6" />
+          </svg>
+        </button>
+        Confirm
+      </div>
+      <h1 class="mt-1 text-[26px]/7.5" id="confirm-title" tabindex="-1"></h1>
+      <p class="mt-1.5 mb-4 text-lg wrap-anywhere text-muted" id="confirm-about"></p>
+      <div
+        class="facts min-h-0 flex-1 overflow-y-auto *:py-2.5 [&_span]:block [&_span]:leading-4.5"
+        tabindex="0"
+        role="region"
+        aria-label="What this does"
+      >
+        <div id="f-none">
+          <div>
+            <strong>No visits to delete</strong>
+            <span>Your history has nothing that matches.</span>
+          </div>
+        </div>
+        <div id="f-out">
+          <div>
+            <strong>You'll be signed out</strong>
+            <span>Carts, preferences and offline data on these websites go too. Passwords saved in Chrome stay.</span>
+          </div>
+        </div>
+        <div id="f-domain">
+          <div>
+            <strong>The whole website is affected</strong>
+            <span>Sites that share a sign-in, such as mail.example.com and example.com, are signed out together.</span>
+          </div>
+        </div>
+        <div id="f-since">
+          <div>
+            <strong>Older cookies stay</strong>
+            <span>
+              Only cookies created in this time are cleared, so you may stay signed in. Choose All time to be sure.
+            </span>
+          </div>
+        </div>
+        <div id="f-in">
+          <div>
+            <strong>You stay signed in</strong>
+            <span>Passwords and cookies are not touched. Pages may load slower once.</span>
+          </div>
+        </div>
+        <div id="f-own">
+          <div>
+            <strong>Cached files from this website's own address</strong>
+            <span>Files it loads from other addresses stay, unless you choose Everything.</span>
+          </div>
+        </div>
+        <div id="f-size">
+          <div>
+            <strong>Cache size</strong>
+            <span>
+              Chrome doesn't tell extensions. It shows a total in its own window, where the delete button ignores your
+              keep list.
+            </span>
+          </div>
+          <button type="button" class="link" id="see-size">See in Chrome</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-[110px_minmax(0,1fr)] gap-2">
+        <button type="button" class="btn" data-back>Cancel</button>
+        <button type="button" class="btn btn-danger" id="clear-extras">Clear</button>
+      </div>
+    </main>
+
+    <main class="screen justify-between" id="working" hidden>
+      <div class="flex flex-1 flex-col justify-center gap-5">
+        <div>
+          <h1 class="text-[28px]/8" id="working-title" tabindex="-1"></h1>
+          <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="working-about" role="status"></p>
+        </div>
+        <progress
+          class="h-3 w-full overflow-hidden rounded-[6px] bg-surface accent-keep [&::-webkit-progress-bar]:bg-surface [&::-webkit-progress-value]:rounded-[6px] [&::-webkit-progress-value]:bg-keep"
+          id="progress"
+          aria-label="Visits deleted"
+        ></progress>
+        <p class="font-semibold" id="step"></p>
+        <p class="mt-1.5 text-lg text-muted">You can close this window. TidyTrail will finish in the background.</p>
+      </div>
+    </main>
+
+    <main class="screen gap-3 *:flex-none" id="done" hidden>
+      <div class="min-h-25 flex-[0_1_234px]! rounded-2xl bg-keep-soft py-4">
+        <svg class="size-full" aria-hidden="true" viewBox="0 0 300 190" fill="none">
+          <path
+            d="M18 172C70 176 92 150 74 124s4-54 48-50"
+            stroke="var(--edge)"
+            stroke-width="8"
+            stroke-linecap="round"
+            stroke-dasharray="0.1 18"
+            opacity=".45"
+          />
+          <path
+            d="M182 74c44 2 66-10 70-42"
+            stroke="var(--keep)"
+            stroke-width="8"
+            stroke-linecap="round"
+            stroke-dasharray="0.1 18"
+          />
+          <circle cx="152" cy="82" r="36" fill="var(--keep)" />
+          <path
+            d="M136 83l11 11 21-24"
+            stroke="var(--on-fill)"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M252 34V8l24 8-24 9"
+            fill="var(--clear)"
+            stroke="var(--clear)"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-[28px]/8" id="done-title" tabindex="-1"></h1>
+        <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="done-about"></p>
+      </div>
+      <div class="facts" id="facts"></div>
+      <button type="button" class="btn btn-primary" data-home>Clear something else</button>
+    </main>
+
+    <main class="screen justify-between" id="empty" hidden>
+      <div class="flex flex-1 flex-col justify-center gap-5">
+        <svg class="w-full" aria-hidden="true" viewBox="0 0 348 120" fill="none">
+          <path
+            d="M6 96C70 30 120 40 174 66s110 24 168-36"
+            stroke="var(--line)"
+            stroke-width="8"
+            stroke-linecap="round"
+            stroke-dasharray="0.1 18"
+          />
+          <circle cx="174" cy="60" r="30" fill="var(--bg)" stroke="var(--keep)" stroke-width="7" />
+          <path d="M197 83l20 21" stroke="var(--keep)" stroke-width="10" stroke-linecap="round" />
+        </svg>
+        <div>
+          <h1 class="text-[28px]/8" id="empty-title" tabindex="-1">No visits to clear</h1>
+          <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="empty-about"></p>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button type="button" class="btn btn-primary" id="search-ever">Search all of my history</button>
+        <button type="button" class="btn" data-back>Go back</button>
+      </div>
+    </main>
+
+    <main class="screen justify-between" id="problem" hidden>
+      <div class="flex flex-1 flex-col justify-center gap-5">
+        <div>
+          <h1 class="text-[28px]/8" id="problem-title" tabindex="-1"></h1>
+          <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="problem-about"></p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" data-home>Back to start</button>
+    </main>
+  </body>
+</html>
