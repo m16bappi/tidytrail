@@ -87,7 +87,7 @@
 <dialog id="editor" aria-labelledby="editor-title">
   <form method="dialog" id="editor-form" novalidate>
     <h2 id="editor-title"></h2>
-    <label class="labelled">Name<input class="field" id="p-name" maxlength="30" autocomplete="off"></label>
+    <label class="labelled">Name<input class="field" id="p-name" maxlength="30" autocomplete="off" placeholder="Work, Shared computer…"></label>
     <div class="two">
       <label class="labelled">What to clear
         <select class="field" id="p-scope"><option value="all">Everything</option><option value="sites">Websites</option><option value="keyword">Keyword</option></select>
@@ -97,6 +97,12 @@
       </label>
     </div>
     <label class="labelled" id="p-term-row"><span id="p-term-label"></span><input class="field" id="p-term" autocomplete="off" spellcheck="false"></label>
+    <div id="p-remove" role="group" aria-label="What to remove">
+      <label class="check"><input type="checkbox" id="p-history">History</label>
+      <label class="check"><input type="checkbox" id="p-cache">Cached files</label>
+      <label class="check"><input type="checkbox" id="p-siteData">Cookies and site data</label>
+    </div>
+    <p class="small muted" id="p-remove-note"></p>
     <div id="p-schedule">
       <label class="labelled">Schedule
         <select class="field" id="p-freq"><option value="none">No schedule</option><option value="hour">Every hour</option><option value="day">Every day</option><option value="days">On chosen days</option><option value="open">When Chrome opens</option></select>
@@ -104,9 +110,9 @@
       <div id="p-days" role="group" aria-label="Days"></div>
       <input class="field" id="p-time" type="time" aria-label="Time">
       <div id="p-options">
-        <label class="check"><input type="checkbox" id="p-backup">Save a backup each time</label>
+        <label class="check"><input type="checkbox" id="p-backup">Save a backup of the history each time</label>
         <label class="check"><input type="checkbox" id="p-notify">Tell me after each clean</label>
-        <p class="small muted">Scheduled cleans delete without asking you first.</p>
+        <p class="small muted" id="p-schedule-note"></p>
       </div>
       <p class="error" id="p-warning" role="status"></p>
     </div>

@@ -33,6 +33,8 @@
 - [x] Clean when Chrome starts
 - [x] Cleaning log (counts only, no site names)
 - [x] Dark mode
+- [x] Clear cached files, alone or with history, also on a schedule
+- [x] Clear cookies and site data, protecting sites that share a sign-in with a kept site
 
 ## Version 1: testing
 
@@ -44,6 +46,7 @@
 - [x] Warn that synced devices may also lose the deleted history
 - [x] Try every option in everyday Chrome, including "This site" from the toolbar
 - [ ] Try schedules in everyday Chrome, including "When Chrome opens"
+- [ ] Try clearing cached files and cookies in everyday Chrome
 
 ## Version 1: launch
 
@@ -57,8 +60,6 @@
 
 - [ ] Always-delete list
 - [ ] Auto-delete history older than a chosen number of days
-- [ ] Clear cookies and site data
-- [ ] Clear cache
 - [ ] Clear the download list
 - [ ] Clear saved form data
 

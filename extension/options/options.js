@@ -1,5 +1,6 @@
+import { blockedExtras } from '../lib/extras.js';
 import { RANGES, parseHost, parseHosts } from '../lib/match.js';
-import { describeProfile, plural } from '../lib/profiles.js';
+import { describeProfile, describeResult } from '../lib/profiles.js';
 import { DAYS, betterRange, describeMoment, describeSchedule, newSchedule, nextRun } from '../lib/schedule.js';
 import { getSettings, saveSettings, updateProfiles } from '../lib/settings.js';
 
@@ -107,6 +108,21 @@ function drawEditor() {
   $('p-term-row').hidden = scope === 'all';
   $('p-term-label').textContent = scope === 'sites' ? 'Websites, separated by commas' : 'Word in the page title or address';
   $('p-term').placeholder = scope === 'sites' ? 'example.com, example.org' : 'recipe';
+  const { hosts } = parseHosts($('p-term').value);
+  const blocked = scope === 'sites' && !hosts.length ? { cache: '', siteData: '' } : blockedExtras({ query: { scope, hosts }, range: 'ever' }, settings.keepList);
+  for (const id of ['cache', 'siteData']) {
+    $(`p-${id}`).disabled = Boolean(blocked[id]);
+    if (blocked[id]) $(`p-${id}`).checked = false;
+  }
+  const signsOut = $('p-siteData').checked;
+  $('p-remove-note').textContent = blocked.cache
+    ? `Cached files and cookies: ${blocked.cache.toLowerCase()}.`
+    : blocked.siteData
+      ? 'Cookies: shared with a site on your keep list, so clearing them would sign you out there.'
+      : signsOut
+        ? 'You will be signed out of these websites.'
+        : '';
+  $('p-schedule-note').textContent = `Scheduled cleans delete without asking you first.${signsOut ? " You'll be signed out each time." : ''}`;
   const freq = $('p-freq').value;
   $('p-days').hidden = freq !== 'days';
   $('p-time').hidden = freq !== 'days' && freq !== 'day';
@@ -128,7 +144,7 @@ function drawEditor() {
   const range = $('p-range').value;
   const better = freq !== 'none' && betterRange({ freq, days }, range);
   $('p-warning').textContent = better
-    ? `Some visits would be missed, because runs are further apart than ${RANGES[range].label}. Choose ${RANGES[better].label} or longer.`
+    ? `Some things would be missed, because runs are further apart than ${RANGES[range].label}. Choose ${RANGES[better].label} or longer.`
     : '';
 }
 
@@ -141,6 +157,9 @@ function openEditor(profile, freq) {
   $('p-scope').value = profile?.scope ?? 'sites';
   $('p-term').value = profile?.hosts?.join(', ') ?? profile?.keyword ?? '';
   $('p-range').value = profile?.range ?? '24h';
+  $('p-history').checked = profile?.history ?? true;
+  $('p-cache').checked = profile?.cache ?? false;
+  $('p-siteData').checked = profile?.siteData ?? false;
   $('p-freq').value = freq ?? (profile?.schedule ? s.freq : 'none');
   $('p-time').value = s.time;
   $('p-backup').checked = s.backup;
@@ -156,7 +175,7 @@ $('p-scope').onchange = () => {
   $('p-term').value = '';
   drawEditor();
 };
-$('p-range').onchange = $('p-freq').onchange = drawEditor;
+$('p-range').onchange = $('p-freq').onchange = $('p-term').onchange = $('p-siteData').onchange = drawEditor;
 $('p-cancel').onclick = () => $('editor').close();
 $('p-delete').onclick = () => {
   const { id } = editing;
@@ -166,7 +185,7 @@ $('p-delete').onclick = () => {
 $('editor-form').onsubmit = (e) => {
   e.preventDefault();
   const freq = $('p-freq').value;
-  const profile = { id: editing?.id ?? crypto.randomUUID(), name: $('p-name').value.trim(), scope: $('p-scope').value, range: $('p-range').value, schedule: null };
+  const profile = { id: editing?.id ?? crypto.randomUUID(), name: $('p-name').value.trim(), scope: $('p-scope').value, range: $('p-range').value, history: $('p-history').checked, cache: $('p-cache').checked, siteData: $('p-siteData').checked, schedule: null };
   const fail = (text, field) => {
     $('p-error').textContent = text;
     $(field).focus();
@@ -181,6 +200,7 @@ $('editor-form').onsubmit = (e) => {
     profile.keyword = $('p-term').value.trim();
     if (!profile.keyword) return fail('Enter a word to look for', 'p-term');
   }
+  if (!profile.history && !profile.cache && !profile.siteData) return fail('Choose at least one thing to clear', 'p-history');
   if (freq !== 'none') {
     const time = $('p-time').value;
     if (!time && (freq === 'day' || freq === 'days')) return fail('Choose a time', 'p-time');
@@ -204,8 +224,8 @@ async function drawRuns() {
   $('more-runs').hidden = allRuns || runs.length <= SHORT;
   $('run-rows').replaceChildren(
     ...runs.slice(0, allRuns ? undefined : SHORT).map((r) => {
-      const result = { done: `${plural(r.deleted)} deleted`, empty: 'Nothing to delete', 'no-backup': 'Skipped, nothing deleted', failed: 'Something went wrong' }[r.result];
-      let backup = { empty: 'None needed', 'no-backup': "Couldn't save", failed: 'None' }[r.result] ?? 'Off';
+      const result = { done: describeResult(r), empty: 'Nothing to clear', 'no-backup': 'Skipped, nothing cleared', failed: 'Something went wrong' }[r.result];
+      let backup = { empty: 'None needed', 'no-backup': "Couldn't save", failed: 'None' }[r.result] ?? (r.deleted ? 'Off' : 'None needed');
       if (r.file) backup = files.get(r.file.id) ? el('button', { type: 'button', className: 'link', textContent: 'Show file', onclick: () => chrome.downloads.show(r.file.id) }) : 'Removed';
       const when = describeMoment(r.at);
       return el(

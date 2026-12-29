@@ -1,3 +1,4 @@
+import { ExtrasName, allowedExtras, blockedExtras, extrasName, shortExtras } from '../lib/extras.js';
 import { scan } from '../lib/history.js';
 import { RANGES, parseHost, parseHosts, rangeBounds } from '../lib/match.js';
 import { describeProfile, plural } from '../lib/profiles.js';
@@ -10,7 +11,7 @@ const PAGE = 200;
 const settings = await getSettings();
 window.setTheme(settings.theme);
 let siteHost = null; // website in the current tab
-let current = null; // { query, range, found }: what the counts and preview are showing
+let current = null; // { query, range, history, cache, siteData, found }: what the counts and preview are showing
 let origin = 'home'; // the screen to go back to from the preview
 let scanId = 0;
 let unticked = new Set();
@@ -36,7 +37,9 @@ const pick = (name, value) => {
   document.querySelector(`input[name=${name}][value='${value}']`).checked = true;
 };
 
+/** Finds the visits. When history is not wanted there is nothing to look for. */
 async function search(form, id) {
+  if (!form.history) return id === scanId ? { visits: [], kept: 0, toClear: 0 } : null;
   const bounds = rangeBounds(form.range, Date.now(), form.from, form.to);
   const found = await scan(form.query, bounds, settings.keepList, () => id === scanId);
   return id === scanId ? found : null;
@@ -68,8 +71,9 @@ $('tabs').onkeydown = (e) => {
 /* ---------- Custom ---------- */
 
 const terms = { sites: '', keyword: '' };
+const wanted = { cache: true, siteData: false }; // remembered while a box is off because of the other choices
 
-/** Reads the form. Returns { query, range } or { hint } when something is missing. */
+/** Reads the form. Returns the choices, or { hint } when something is missing. */
 function readForm() {
   const scope = picked('scope');
   let query;
@@ -93,7 +97,8 @@ function readForm() {
   if (range === 'dates' && !rangeBounds(range, Date.now(), $('from').value, $('to').value)) {
     return { hint: 'Choose a start and end date' };
   }
-  return { query, range, from: $('from').value, to: $('to').value };
+  const form = { query, range, from: $('from').value, to: $('to').value, history: $('history').checked };
+  return { ...form, blocked: blockedExtras(form, settings.keepList), ...allowedExtras({ ...form, ...wanted }, settings.keepList) };
 }
 
 function drawForm() {
@@ -129,49 +134,46 @@ async function refresh() {
   const id = ++scanId;
   const form = readForm();
   current = null;
-  $('go').textContent = 'Preview';
   $('go').disabled = true;
-  $('save-as').hidden = form.hint || form.range === 'dates' || !$('name-form').hidden;
-  if (form.hint || form.range === 'dates') $('name-form').hidden = true;
+  drawExtras(form);
+  const extras = extrasName(form);
+  const canSave = !form.hint && form.range !== 'dates' && (form.history || extras);
+  if (!canSave) $('name-form').hidden = true;
+  $('save-as').hidden = !canSave || !$('name-form').hidden;
   if (form.hint) return drawCounts(null, form.hint);
-  drawCounts(null, 'Counting visits…');
+  if (!form.history) drawCounts(null, 'Not selected');
+  else drawCounts(null, 'Counting…');
   const found = await search(form, id);
   if (!found) return;
   current = { ...form, found };
-  drawCounts(found);
-  $('go').disabled = false;
-  $('go').textContent = found.toClear ? `Preview ${plural(found.toClear)}` : 'Preview';
+  if (form.history) drawCounts(found);
+  $('go').disabled = !form.history && !extras;
 }
 
 function drawCounts(found, hint) {
-  if (hint) $('counts').replaceChildren(el('span', { className: 'muted', textContent: hint }));
-  else {
-    $('counts').replaceChildren(
-      el('span', { className: 'to-clear', textContent: `${plural(found.toClear)} to clear` }),
-      el('span', { className: 'to-keep', textContent: found.kept ? `${found.kept.toLocaleString()} on your keep list` : '' }),
-    );
-  }
-  // The dots are a small sample of the visits found, oldest on the left.
-  const total = found?.visits.length ?? 0;
-  const dots = 25;
-  const length = $('path').getTotalLength();
-  const kinds = Array.from({ length: dots }, (_, i) => {
-    if (!total) return '';
-    return found.visits[total - 1 - Math.floor((i * total) / dots)].kept ? 'keep' : 'clear';
-  });
-  if (found?.kept && !kinds.includes('keep')) kinds[Math.floor(dots / 3)] = 'keep';
-  if (found?.toClear && !kinds.includes('clear')) kinds[Math.floor(dots / 2)] = 'clear';
-  $('dots').replaceChildren(
-    ...kinds.map((kind, i) => {
-      const point = $('path').getPointAtLength((i * length) / (dots - 1));
-      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('cx', point.x);
-      dot.setAttribute('cy', point.y);
-      dot.setAttribute('r', kind === 'keep' ? 5.5 : 3.5);
-      dot.setAttribute('class', kind);
-      return dot;
-    }),
+  if (hint) return $('counts').replaceChildren(el('span', { className: 'muted', textContent: hint }));
+  $('counts').replaceChildren(
+    el('span', { className: 'to-clear', textContent: plural(found.toClear) }),
+    ...(found.kept ? [el('span', { className: 'to-keep', textContent: `${found.kept.toLocaleString()} kept` })] : []),
   );
+}
+
+function drawExtras({ hint, blocked, query, ...form }) {
+  const sites = query?.hosts?.length > 1 ? 'These websites' : query?.hosts?.[0];
+  const notes = { cache: sites || 'All websites', siteData: 'Signs you out' };
+  for (const id of ['cache', 'siteData']) {
+    $(id).disabled = Boolean(hint || blocked[id]);
+    $(id).checked = Boolean(form[id]);
+    $(`${id}-note`).textContent = hint ? '' : blocked[id] || notes[id];
+  }
+}
+
+$('history').onchange = refresh;
+for (const id of ['cache', 'siteData']) {
+  $(id).onchange = () => {
+    wanted[id] = $(id).checked;
+    refresh();
+  };
 }
 
 let typing;
@@ -201,10 +203,10 @@ $('save-as').onclick = () => {
 };
 $('name-form').onsubmit = async (e) => {
   e.preventDefault();
-  const { query, range, hint } = readForm();
-  if (hint || range === 'dates') return;
+  const { query, range, hint, history, cache, siteData } = readForm();
+  if (hint || range === 'dates' || (!history && !cache && !siteData)) return;
   const { scope, hosts, keyword } = query;
-  const profile = { id: crypto.randomUUID(), name: $('name').value.trim() || query.name.slice(0, 30), scope, hosts, keyword, range, schedule: null };
+  const profile = { id: crypto.randomUUID(), name: $('name').value.trim() || query.name.slice(0, 30), scope, hosts, keyword, range, history, cache, siteData, schedule: null };
   settings.profiles = await updateProfiles((all) => [profile, ...all]);
   openTab('saved', `${profile.name} is saved. Add a schedule to run it automatically.`);
   $('tab-saved').focus();
@@ -218,16 +220,16 @@ const PLUS = icon('<path d="M10 5v10M5 10h10"/>');
 const CHEVRON = icon('<path d="M8 4l6 6-6 6"/>');
 const fromHtml = (html) => document.createRange().createContextualFragment(html); // only for the icons above
 
-const formOf = (p) => ({ query: { ...p, name: p.scope === 'all' ? 'All websites' : p.scope === 'keyword' ? `"${p.keyword}"` : p.hosts.join(', ') }, range: p.range });
+const formOf = (p) => ({ query: { ...p, name: p.scope === 'all' ? 'All websites' : p.scope === 'keyword' ? `"${p.keyword}"` : p.hosts.join(', ') }, range: p.range, history: p.history, ...allowedExtras({ query: p, range: p.range, cache: p.cache, siteData: p.siteData }, settings.keepList) });
 
 async function drawCards(note) {
   drawSavedNote(note);
   const counts = new Map();
   $('cards').replaceChildren(
     ...settings.profiles.map((p) => {
-      const count = el('span', { className: 'count', textContent: '…' });
-      counts.set(p, count);
-      const text = el('span', { className: 'text' }, el('span', { className: 'name', textContent: p.name }), el('span', { className: 'about', textContent: describeProfile(p) }));
+      const count = el('span', { className: 'count', textContent: p.history ? '…' : p.cache && p.siteData ? 'Cache,\ncookies' : `${p.cache ? 'Cache' : 'Cookies'} only` });
+      if (p.history) counts.set(p, count);
+      const text = el('span', { className: 'text' }, el('span', { className: 'name', textContent: p.name }), el('span', { className: 'about', textContent: describeProfile({ ...p, cache: false, siteData: false }) }));
       const open = el('button', { type: 'button', className: 'open', onclick: () => openProfile(p) }, text, count, fromHtml(CHEVRON));
       const s = p.schedule;
       const state = s ? el('span', { textContent: `${describeSchedule(s)}${s.on ? '' : ', paused'}` }) : el('span', { textContent: 'Add a schedule' });
@@ -243,7 +245,7 @@ async function drawCards(note) {
   for (const [p, count] of counts) {
     const found = await search(formOf(p), id);
     if (!found) return;
-    count.textContent = plural(found.toClear);
+    count.textContent = plural(found.toClear) + (extrasName(p) ? `\n+ ${p.cache && p.siteData ? 'more' : shortExtras(p)}` : '');
   }
 }
 
@@ -255,7 +257,7 @@ async function drawSavedNote(note) {
     return;
   }
   const title = {
-    done: `${plural(last.deleted)} cleared automatically`,
+    done: last.deleted ? `${plural(last.deleted)}${last.cache || last.siteData ? ` + ${last.cache && last.siteData ? 'more' : shortExtras(last)}` : ''} cleared automatically` : `${ExtrasName(last)} cleared`,
     empty: 'Nothing to clear at the last run',
     'no-backup': 'Last run skipped: no backup saved',
     failed: 'Something went wrong at the last run',
@@ -318,7 +320,7 @@ async function drawSchedule() {
   const better = betterRange(s, edited.range);
   if (better) {
     scanId++;
-    $('hint-title').textContent = 'Some visits would be missed';
+    $('hint-title').textContent = profile.history ? 'Some visits would be missed' : 'Some data would be missed';
     $('hint-text').textContent = `Runs are further apart than ${RANGES[edited.range].label}`;
     $('hint-go').textContent = `Use ${RANGES[better].label.replace('the last ', '')}`;
     $('hint-go').onclick = () => {
@@ -327,12 +329,13 @@ async function drawSchedule() {
     };
     return;
   }
-  $('hint-title').textContent = 'Counting visits…';
+  $('hint-title').textContent = profile.history ? 'Counting visits…' : `${ExtrasName(profile)} would be cleared`;
+  $('s-warning').textContent = `Scheduled cleans delete without asking you first.${profile.siteData ? " You'll be signed out each time." : ''}`;
   $('hint-text').textContent = 'Your keep list stays protected';
-  $('hint-go').textContent = 'See them';
+  $('hint-go').textContent = profile.history ? 'See them' : 'Details';
   $('hint-go').onclick = () => openProfile(draft, 'schedule');
   const found = await search(formOf(draft), ++scanId);
-  if (found) $('hint-title').textContent = `${plural(found.toClear)} would go now`;
+  if (found && profile.history) $('hint-title').textContent = `${plural(found.toClear)}${!extrasName(profile) ? '' : profile.cache && profile.siteData ? ', cookies and cache' : ` and ${shortExtras(profile)}`} would go now`;
 }
 
 for (const input of document.querySelectorAll('#freq input')) {
@@ -378,6 +381,16 @@ const dayName = (time) => {
 function openPreview(from) {
   origin = from;
   const { found, query } = current;
+  const { cache, siteData } = current;
+  if (!found.toClear && (cache || siteData)) {
+    $('confirm-title').textContent = `Clear ${extrasName(current)}?`;
+    $('confirm-about').textContent = about(current);
+    const one = query.scope !== 'all';
+    const facts = { none: current.history, out: siteData, domain: siteData && one, since: siteData && current.range !== 'ever', in: !siteData, own: cache && one, size: cache };
+    for (const [id, on] of Object.entries(facts)) $(`f-${id}`).hidden = !on;
+    $('f-out').querySelector('strong').textContent = current.range === 'ever' ? "You'll be signed out" : 'You may be signed out';
+    return show('confirm');
+  }
   if (!found.toClear) {
     $('empty-title').textContent = found.kept ? 'Nothing to delete' : 'No visits to clear';
     $('empty-about').textContent = found.kept
@@ -390,6 +403,9 @@ function openPreview(from) {
   $('preview-about').textContent = about(current);
   $('preview-about').title = $('preview-about').textContent;
   $('backup-row').hidden = !settings.offerBackup;
+  $('extras-too').hidden = !cache && !siteData;
+  $('extras-name').textContent = `Also clears ${extrasName(current)}`;
+  $('extras-where').textContent = !siteData ? about(current) : current.range === 'ever' ? "You'll be signed out" : 'You may be signed out. Older cookies stay.';
   $('list').replaceChildren();
   $('list').scrollTop = 0;
   addRows(0);
@@ -435,10 +451,9 @@ function addRows(start) {
 
 function drawSelection() {
   const n = current.found.toClear - unticked.size;
-  $('preview-title').textContent = n === 1 ? 'Delete this visit?' : `Delete these ${plural(n)}?`;
-  $('delete').textContent = `Delete ${plural(n)}`;
-  $('delete').disabled = n === 0;
-  if (n === 0) $('preview-title').textContent = 'Nothing selected';
+  $('preview-title').textContent = n === 0 ? 'Nothing selected' : n === 1 ? 'Delete this visit?' : `Delete these ${plural(n)}?`;
+  $('delete').textContent = !extrasName(current) ? `Delete ${plural(n)}` : current.cache && current.siteData ? (n ? 'Delete and clear all' : 'Clear the rest') : `${n ? 'Delete and clear' : 'Clear only'} ${shortExtras(current)}`;
+  $('delete').disabled = n === 0 && !extrasName(current);
   $('toggle-all').textContent = unticked.size ? 'Tick all' : 'Untick all';
 }
 
@@ -448,12 +463,30 @@ $('toggle-all').onclick = () => {
   drawSelection();
 };
 
-$('delete').onclick = async () => {
-  $('delete').disabled = true;
+async function start(button) {
+  button.disabled = true;
   const visits = current.found.visits.filter((v) => !v.kept && !unticked.has(v)).map(({ url, title, time }) => ({ url, title, time }));
-  const info = { about: about(current), kept: current.found.kept, left: unticked.size };
-  await chrome.runtime.sendMessage({ type: 'clean', visits, backup: settings.offerBackup && $('backup').checked, info });
+  const { cache, siteData } = current;
+  const { scope, hosts } = current.query;
+  const since = rangeBounds(current.range, Date.now(), current.from, current.to).start;
+  await chrome.runtime.sendMessage({
+    type: 'clean',
+    visits,
+    backup: settings.offerBackup && $('backup').checked,
+    extras: cache || siteData ? { query: { scope, hosts }, since, cache, siteData } : null,
+    info: { about: about(current), kept: current.found.kept, left: unticked.size },
+  });
+  button.disabled = false;
   drawJob((await chrome.storage.session.get('job')).job);
+}
+$('delete').onclick = () => start($('delete'));
+$('clear-extras').onclick = () => {
+  unticked = new Set();
+  start($('clear-extras'));
+};
+$('see-size').onclick = () => {
+  chrome.tabs.create({ url: 'chrome://settings/clearBrowserData' });
+  window.close();
 };
 
 $('search-ever').onclick = async () => {
@@ -484,15 +517,23 @@ function problem(title, text) {
 
 function drawJob(job) {
   if (!job) return;
-  const active = job.phase === 'backup' || job.phase === 'deleting';
+  const active = ['backup', 'deleting', 'extras'].includes(job.phase);
   if (active && Date.now() - job.updated > STALE) {
+    if (job.phase === 'extras') return problem('Cleaning was interrupted', `${ExtrasName(job)} may not be cleared. Try again.`);
     return problem('Cleaning was interrupted', `${plural(job.deleted)} of ${job.total.toLocaleString()} were deleted before it stopped. Search again to clear the rest.`);
   }
   if (active) {
-    $('working-title').textContent = job.phase === 'backup' ? 'Saving your backup…' : 'Deleting visits…';
-    $('working-about').textContent = job.phase === 'backup' ? 'Nothing is deleted until the file is saved.' : `${job.deleted.toLocaleString()} of ${job.total.toLocaleString()}`;
+    const [title, text] = {
+      backup: ['Saving your backup…', 'Nothing is deleted until the file is saved.'],
+      deleting: ['Deleting visits…', `${job.deleted.toLocaleString()} of ${job.total.toLocaleString()}`],
+      extras: [`Clearing ${extrasName(job)}…`, 'This can take up to a minute.'],
+    }[job.phase];
+    $('working-title').textContent = title;
+    $('working-about').textContent = text;
+    $('progress').hidden = job.phase === 'extras';
     $('progress').max = job.total;
     $('progress').value = job.deleted;
+    $('step').textContent = job.phase === 'extras' && job.total ? `✓ ${plural(job.deleted)} deleted` : '';
     if ($('working').hidden) show('working');
     return;
   }
@@ -502,13 +543,18 @@ function drawJob(job) {
   if (job.phase === 'failed') {
     return problem('Something went wrong', `${plural(job.deleted)} of ${job.total.toLocaleString()} were deleted. Search again to clear the rest. (${job.error})`);
   }
-  $('done-title').textContent = `${plural(job.deleted)} deleted`;
+  $('done-title').textContent = job.total ? `${plural(job.deleted)} deleted` : extrasName(job) ? `${ExtrasName(job)} cleared` : 'Nothing was cleared';
   $('done-about').textContent = job.about;
   const fact = (title, text, button) => el('div', {}, el('div', {}, el('strong', { textContent: title }), el('span', { textContent: text })), ...(button ? [button] : []));
   const facts = [];
+  if (extrasName(job)) {
+    const title = job.total ? `${ExtrasName(job)} cleared` : job.siteData ? 'Sign in again where you need to' : 'You are still signed in';
+    facts.push(fact(title, job.siteData ? 'Passwords saved in Chrome are still there' : 'Pages may load slower the first time'));
+  }
+  if (!job.total && !extrasName(job)) facts.push(fact('Protected by your keep list', 'It changed after you made your choices'));
   const missed = job.total - job.deleted;
   if (missed > 0) facts.push(fact(`${plural(missed)} not deleted`, 'Already gone, or protected by your keep list'));
-  if (job.kept) facts.push(fact(`${plural(job.kept)} kept`, 'Protected by your keep list'));
+  if (job.total && job.kept) facts.push(fact(`${plural(job.kept)} kept`, 'Protected by your keep list'));
   if (job.left) facts.push(fact(`${plural(job.left)} left alone`, 'Unticked in the preview'));
   if (job.file) {
     facts.push(fact('Backup saved', job.file.name, el('button', { type: 'button', className: 'link', textContent: 'Show file', onclick: () => chrome.downloads.show(job.file.id) })));

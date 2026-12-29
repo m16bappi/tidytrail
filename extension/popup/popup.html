@@ -23,8 +23,7 @@
 
   <div id="custom" role="tabpanel" aria-labelledby="tab-custom">
     <div class="stack">
-      <span class="label" id="scope-label">What to clear</span>
-      <div id="scope" role="radiogroup" aria-labelledby="scope-label">
+      <div id="scope" role="radiogroup" aria-label="What to clear">
         <label class="pick"><input type="radio" name="scope" value="all"><span>Everything</span></label>
         <label class="pick"><input type="radio" name="scope" value="site" checked><span>This site</span></label>
         <label class="pick"><input type="radio" name="scope" value="sites"><span>Website</span></label>
@@ -52,9 +51,10 @@
         <input class="field" id="to" type="date" aria-label="To, included">
       </div>
     </div>
-    <div id="trail">
-      <svg aria-hidden="true" viewBox="0 0 320 26"><path id="path" d="M5 18C40 2 72 2 108 13s70 14 106 2 66-12 101-3" fill="none"/><g id="dots"></g></svg>
-      <div id="counts" role="status"></div>
+    <div id="remove" role="group" aria-label="What to remove">
+      <label><input type="checkbox" id="history" checked><strong>History</strong><span id="counts" role="status"></span></label>
+      <label><input type="checkbox" id="cache" checked><strong>Cached files</strong><span class="muted" id="cache-note"></span></label>
+      <label><input type="checkbox" id="siteData"><strong>Cookies, site data</strong><span class="muted" id="siteData-note"></span></label>
     </div>
     <div>
       <button type="button" class="btn primary wide" id="go">Preview</button>
@@ -105,7 +105,7 @@
     <label class="check"><input type="checkbox" id="s-notify">Tell me after each clean</label>
   </div>
   <div>
-    <p class="small muted">Scheduled cleans delete without asking you first.</p>
+    <p class="small muted" id="s-warning">Scheduled cleans delete without asking you first.</p>
     <div class="row-buttons">
       <button type="button" class="btn" id="s-off">Turn off</button>
       <button type="button" class="btn primary" id="s-save"></button>
@@ -118,7 +118,8 @@
   <h1 id="preview-title" tabindex="-1"></h1>
   <div class="list-head"><p class="muted" id="preview-about"></p><button type="button" class="link" id="toggle-all"></button></div>
   <div id="list" role="region" aria-label="Matching visits" tabindex="0"></div>
-  <label class="check" id="backup-row"><input type="checkbox" id="backup" checked>Save a backup file first</label>
+  <div id="extras-too"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 6.5l7-3.5 7 3.5-7 3.5zM3 10.5l7 3.5 7-3.5M3 14l7 3.5 7-3.5"/></svg><div><strong id="extras-name"></strong><span id="extras-where"></span></div></div>
+  <label class="check" id="backup-row"><input type="checkbox" id="backup" checked>Save a backup of the history first</label>
   <p class="small muted">Chrome can't undo this. If sync is on, the visits may also disappear from your other devices.</p>
   <div class="actions">
     <button type="button" class="btn" data-back>Cancel</button>
@@ -126,10 +127,30 @@
   </div>
 </main>
 
+<main class="screen" id="confirm" hidden>
+  <div class="back"><button type="button" class="icon-btn" data-back aria-label="Back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button>Confirm</div>
+  <h1 id="confirm-title" tabindex="-1"></h1>
+  <p class="muted" id="confirm-about"></p>
+  <div class="facts" tabindex="0" role="region" aria-label="What this does">
+    <div id="f-none"><div><strong>No visits to delete</strong><span>Your history has nothing that matches.</span></div></div>
+    <div id="f-out"><div><strong>You'll be signed out</strong><span>Carts, preferences and offline data on these websites go too. Passwords saved in Chrome stay.</span></div></div>
+    <div id="f-domain"><div><strong>The whole website is affected</strong><span>Sites that share a sign-in, such as mail.example.com and example.com, are signed out together.</span></div></div>
+    <div id="f-since"><div><strong>Older cookies stay</strong><span>Only cookies created in this time are cleared, so you may stay signed in. Choose All time to be sure.</span></div></div>
+    <div id="f-in"><div><strong>You stay signed in</strong><span>Passwords and cookies are not touched. Pages may load slower once.</span></div></div>
+    <div id="f-own"><div><strong>Cached files from this website's own address</strong><span>Files it loads from other addresses stay, unless you choose Everything.</span></div></div>
+    <div id="f-size"><div><strong>Cache size</strong><span>Chrome doesn't tell extensions. It shows a total in its own window, where the delete button ignores your keep list.</span></div><button type="button" class="link" id="see-size">See in Chrome</button></div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn" data-back>Cancel</button>
+    <button type="button" class="btn danger" id="clear-extras">Clear</button>
+  </div>
+</main>
+
 <main class="screen message" id="working" hidden>
   <div class="mid">
     <div><h1 id="working-title" tabindex="-1"></h1><p class="muted" id="working-about" role="status"></p></div>
     <progress id="progress" aria-label="Visits deleted"></progress>
+    <p id="step"></p>
     <p class="muted">You can close this window. TidyTrail will finish in the background.</p>
   </div>
 </main>

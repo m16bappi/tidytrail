@@ -1,5 +1,6 @@
-// One clean at a time: save the backup, then delete.
+// One clean at a time: save the backup, delete the visits, then clear cached files and site data.
 import { backupName, toBackup } from './backup.js';
+import { clearExtras } from './extras.js';
 import { deleteVisits } from './history.js';
 import { getSettings } from './settings.js';
 
@@ -12,16 +13,26 @@ export function inTurn(job) {
   return result;
 }
 
-/** Returns { deleted, file }, or { noBackup: true } when the backup failed and nothing was deleted. */
-export async function clean({ visits, backup, folder, onBackup, onProgress }) {
+/**
+ * extras is { query, since, cache, siteData }, or null to clear history only.
+ * Returns { deleted, file, cache, siteData }, or { noBackup: true } when the backup failed and nothing was touched.
+ */
+export async function clean({ visits, backup, extras, folder, onBackup, onProgress, onExtras }) {
   let file = null;
-  if (backup) {
+  if (backup && visits.length) {
     file = await saveBackup(visits, folder);
     if (!file) return { noBackup: true };
     await onBackup?.(file);
   }
   const { keepList } = await getSettings();
-  return { deleted: await deleteVisits(visits, keepList, onProgress), file };
+  const deleted = visits.length ? await deleteVisits(visits, keepList, onProgress) : 0;
+  let cleared = { cache: false, siteData: false };
+  if (extras) {
+    await onExtras?.(deleted);
+    // The addresses just deleted from history are passed on, because they name the subdomains to clear.
+    cleared = await clearExtras({ ...extras, keepList, urls: visits.map((v) => v.url) });
+  }
+  return { deleted, file, ...cleared };
 }
 
 /** Resolves only once the file is fully on disk. Returns null if it was cancelled or failed. */

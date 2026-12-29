@@ -51,6 +51,11 @@ dialog .buttons .link { margin-right: auto; }
 dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 dialog .error { min-height: 0; margin: 0; }
 dialog .error:empty { display: none; }
+#p-remove { padding: 4px 14px; border-radius: 12px; background: var(--surface); }
+#p-remove label { min-height: 40px; }
+#p-remove label + label { border-top: 1px solid var(--line); }
+#p-remove label:has(:disabled) { color: var(--muted); cursor: not-allowed; }
+#p-remove-note:empty { display: none; }
 #p-schedule { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 #p-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 #p-days button { height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: none; font-size: 13px; font-weight: 600; }

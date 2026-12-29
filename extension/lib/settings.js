@@ -3,7 +3,12 @@ const DEFAULTS = { keepList: [], profiles: [], offerBackup: true, backupFormat: 
 
 export async function getSettings() {
   const settings = await chrome.storage.local.get(DEFAULTS);
-  for (const p of settings.profiles) if (p.range === '4w') p.range = '1mo';
+  for (const p of settings.profiles) {
+    if (p.range === '4w') p.range = '1mo';
+    p.history ??= true;
+    p.cache ??= false;
+    p.siteData ??= false;
+  }
   return settings;
 }
 

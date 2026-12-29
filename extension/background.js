@@ -30,7 +30,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   running = true;
   // Save the state before replying, so the popup never sees an old job.
-  let job = { ...msg.info, phase: msg.backup ? 'backup' : 'deleting', total: msg.visits.length, deleted: 0 };
+  let job = { ...msg.info, phase: !msg.visits.length ? 'extras' : msg.backup ? 'backup' : 'deleting', total: msg.visits.length, deleted: 0, cache: Boolean(msg.extras?.cache), siteData: Boolean(msg.extras?.siteData) };
   const save = (patch) => {
     job = { ...job, ...patch, updated: Date.now() };
     return chrome.storage.session.set({ job });
@@ -44,10 +44,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
         const done = await clean({
           visits: msg.visits,
           backup: msg.backup,
+          extras: msg.extras,
           onBackup: (file) => save({ phase: 'deleting', file }),
           onProgress: (deleted) => save({ deleted }),
+          onExtras: (deleted) => save({ phase: 'extras', deleted }),
         });
-        await save(done.noBackup ? { phase: 'no-backup' } : { phase: 'done', deleted: done.deleted });
+        await save(done.noBackup ? { phase: 'no-backup' } : { phase: 'done', deleted: done.deleted, cache: done.cache, siteData: done.siteData });
       }),
     )
     .catch((error) => save({ phase: 'failed', error: String(error?.message ?? error) }))

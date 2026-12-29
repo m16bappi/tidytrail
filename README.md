@@ -13,6 +13,7 @@ A Chrome extension for clearing browsing history safely: preview what will be de
 - Preview and confirm before deleting
 - Export history before deleting
 - Saved cleaning profiles
+- Clear cached files, cookies and site data for one website or all of them
 - Schedules: every hour, every day, chosen days, or when Chrome opens
 - Missed schedules run the next time Chrome opens
 - A log of recent runs, with counts only
@@ -41,7 +42,8 @@ extension/            Load this folder in Chrome
   lib/                Logic used by more than one part
     match.js          Which visits match, and what the keep list protects
     history.js        Finding and deleting visits
-    clean.js          Saves the backup, then deletes, one clean at a time
+    clean.js          Saves the backup, deletes visits, then clears cache and cookies
+    extras.js         Clearing cached files and cookies, and when Chrome cannot
     schedule.js       When a schedule runs next
     scheduler.js      Runs due schedules, keeps the log and old backups in order
     profiles.js       Wording for saved profiles
@@ -61,6 +63,7 @@ Run the unit tests with [Bun](https://bun.sh): `bun test`.
 - `activeTab`: read the current tab's address for "This site"
 - `downloads` and `offscreen`: save the backup file
 - `storage`: remember settings on this device
+- `browsingData`: clear cached files, cookies and site data
 - `alarms`: run schedules on time
 - `notifications`: tell you after a scheduled clean
 
