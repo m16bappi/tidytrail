@@ -13,7 +13,10 @@ export default defineConfig({
       )
     },
   },
-  vite: () => ({ plugins: [tailwindcss()] }),
+  vite: () => ({
+    plugins: [tailwindcss()],
+    optimizeDeps: { entries: ['src/entrypoints/**/*.html'] },
+  }),
   manifest: {
     name: 'TidyTrail: Safe History Cleaner',
     short_name: 'TidyTrail',
