@@ -14,71 +14,72 @@
 <div class="page">
   <aside>
     <span class="brand"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="var(--keep)"/><g fill="var(--on-fill)"><circle cx="7" cy="20.5" r="1.6" opacity=".5"/><circle cx="11" cy="17.5" r="1.8" opacity=".75"/></g><path d="M14.5 14.2l2.6 2.6 5-7.3" stroke="var(--on-fill)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>TidyTrail</span>
-    <nav aria-label="Settings sections">
-      <a href="#keep">Keep list</a>
+    <nav aria-label="Pages">
+      <a href="#settings">Settings</a>
       <a href="#profiles">Profiles</a>
-      <a href="#runs">Recent runs</a>
-      <a href="#backups">Backups</a>
-      <a href="#theme">Theme</a>
     </nav>
     <p class="small muted">Your history and settings stay on this device. TidyTrail doesn't send them anywhere.</p>
   </aside>
   <main>
-    <h1>Settings</h1>
-    <section id="keep">
-      <h2>Keep list</h2>
-      <p class="muted">TidyTrail never deletes visits to these sites, even on a schedule or when you clear everything.</p>
-      <form class="add" id="add-form">
-        <div><label class="label" for="add">Add a website</label><input class="field" id="add" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-describedby="add-error"></div>
-        <button class="btn primary">Add site</button>
-      </form>
-      <p class="error" id="add-error" role="alert"></p>
-      <div id="keep-rows"></div>
-    </section>
-    <section id="profiles">
-      <div class="heading">
-        <div>
-          <h2>Profiles and schedules</h2>
-          <p class="muted">A profile says what to clear. Add a schedule to run it automatically.</p>
+    <div class="panel" id="profiles" hidden>
+      <section>
+        <div class="heading">
+          <div>
+            <h1 tabindex="-1">Profiles</h1>
+            <p class="muted">A profile says what to clear. Add a schedule to run it automatically.</p>
+          </div>
+          <button type="button" class="btn" id="pause"></button>
+          <button type="button" class="btn primary" id="new-profile">New profile</button>
         </div>
-        <button type="button" class="btn" id="pause"></button>
-        <button type="button" class="btn primary" id="new-profile">New profile</button>
-      </div>
-      <div id="profile-rows"></div>
-      <p class="muted">If Chrome is closed at the scheduled time, the clean runs the next time you open it.</p>
-    </section>
-    <section id="runs">
-      <h2>Recent runs</h2>
-      <p class="muted">Only counts are saved here, never the pages you visited.</p>
-      <div class="scroll" id="runs-table">
-        <table>
-          <thead><tr><th scope="col">When</th><th scope="col">Profile</th><th scope="col">Result</th><th scope="col">Kept</th><th scope="col">Backup</th></tr></thead>
-          <tbody id="run-rows"></tbody>
-        </table>
-      </div>
-      <p class="muted" id="no-runs">No scheduled cleans yet.</p>
-      <button type="button" class="link" id="more-runs">Show all</button>
-    </section>
-    <div class="pair">
-      <section id="backups">
-        <h2>Backups</h2>
-        <label class="check"><input type="checkbox" id="offer-backup">Offer a backup before deleting</label>
-        <div class="choices" role="radiogroup" aria-label="Backup file type">
-          <label class="check"><input type="radio" name="format" value="csv">CSV</label>
-          <label class="check"><input type="radio" name="format" value="json">JSON</label>
-        </div>
-        <label class="labelled" for="keep-backups">Scheduled backups to keep
-          <select class="field" id="keep-backups"><option value="10">The last 10 of each profile</option><option value="30">The last 30 of each profile</option><option value="0">All of them</option></select>
-        </label>
+        <div id="profile-rows"></div>
+        <p class="muted note">If Chrome is closed at the scheduled time, the clean runs the next time you open it.</p>
       </section>
-      <section id="theme">
-        <h2>Theme</h2>
-        <div class="choices" role="radiogroup" aria-label="Theme">
-          <label class="check"><input type="radio" name="theme" value="auto">Match Chrome</label>
-          <label class="check"><input type="radio" name="theme" value="light">Light</label>
-          <label class="check"><input type="radio" name="theme" value="dark">Dark</label>
+      <section id="runs">
+        <h2>Recent runs</h2>
+        <p class="muted">Only counts are saved here, never the pages you visited.</p>
+        <div class="scroll" id="runs-table">
+          <table>
+            <thead><tr><th scope="col">When</th><th scope="col">Profile</th><th scope="col">Result</th><th scope="col">Kept</th><th scope="col">Backup</th></tr></thead>
+            <tbody id="run-rows"></tbody>
+          </table>
         </div>
+        <p class="muted" id="no-runs">No scheduled cleans yet.</p>
+        <button type="button" class="link" id="more-runs">Show all</button>
       </section>
+    </div>
+    <div class="panel" id="settings" hidden>
+      <h1 tabindex="-1">Settings</h1>
+      <section id="keep">
+        <h2>Keep list</h2>
+        <p class="muted">TidyTrail never deletes visits to these sites, even on a schedule or when you clear everything.</p>
+        <form class="add" id="add-form">
+          <div><label class="label" for="add">Add a website</label><input class="field" id="add" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-describedby="add-error"></div>
+          <button class="btn primary">Add site</button>
+        </form>
+        <p class="error" id="add-error" role="alert"></p>
+        <div id="keep-rows"></div>
+      </section>
+      <div class="pair">
+        <section id="backups">
+          <h2>Backups</h2>
+          <label class="check"><input type="checkbox" id="offer-backup">Offer a backup before deleting</label>
+          <div class="choices" role="radiogroup" aria-label="Backup file type">
+            <label class="check"><input type="radio" name="format" value="csv">CSV</label>
+            <label class="check"><input type="radio" name="format" value="json">JSON</label>
+          </div>
+          <label class="labelled" for="keep-backups">Scheduled backups to keep
+            <select class="field" id="keep-backups"><option value="10">The last 10 of each profile</option><option value="30">The last 30 of each profile</option><option value="0">All of them</option></select>
+          </label>
+        </section>
+        <section id="theme">
+          <h2>Theme</h2>
+          <div class="choices" role="radiogroup" aria-label="Theme">
+            <label class="check"><input type="radio" name="theme" value="auto">Match Chrome</label>
+            <label class="check"><input type="radio" name="theme" value="light">Light</label>
+            <label class="check"><input type="radio" name="theme" value="dark">Dark</label>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
 </div>

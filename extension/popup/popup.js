@@ -26,7 +26,7 @@ function show(id) {
   $(id).querySelector('h1[tabindex]')?.focus({ preventScroll: true });
 }
 
-function openSettings(hash = '') {
+function openSettings(hash) {
   chrome.tabs.create({ url: chrome.runtime.getURL(`options/options.html${hash}`) });
   window.close();
 }
@@ -531,7 +531,7 @@ for (const button of document.querySelectorAll('[data-home]')) {
 
 /* ---------- Start ---------- */
 
-$('settings').onclick = () => openSettings();
+$('settings').onclick = () => openSettings('#settings');
 
 const today = new Date();
 $('to').value = $('from').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;

@@ -25,7 +25,7 @@
 - [x] Export history to CSV or JSON before deleting
 - [x] Saved cleaning profiles
 - [x] New popup: separate tabs for custom choices and saved profiles
-- [x] One Settings page for profiles, schedules and recent runs
+- [x] Two tabs, Settings and Profiles, with a sidebar that stays in place
 - [x] Scheduled cleaning (hourly, daily, chosen days)
 - [x] Run a missed schedule the next time Chrome opens
 - [x] Warn when a schedule would miss visits

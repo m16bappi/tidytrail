@@ -36,7 +36,7 @@ extension/            Load this folder in Chrome
   background.js       Starts cleans, from the popup or a schedule
   theme.js, ui.css    Light and dark theme, common styles
   popup/              The toolbar popup: choose, preview, result
-  options/            The settings page
+  options/            The Settings and Profiles pages
   offscreen/          Hidden page that creates the backup file
   lib/                Logic used by more than one part
     match.js          Which visits match, and what the keep list protects

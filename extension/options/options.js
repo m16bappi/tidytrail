@@ -256,4 +256,21 @@ $('keep-backups').onchange = (e) => saveSettings({ scheduledBackups: Number(e.ta
 drawKeepList();
 drawProfiles();
 await drawRuns();
-if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+
+/* ---------- Pages ---------- */
+
+// "#runs" is the list of recent runs, on the Profiles page.
+function openPage() {
+  const page = ['#profiles', '#runs'].includes(location.hash) ? 'profiles' : 'settings';
+  for (const id of ['profiles', 'settings']) {
+    const link = document.querySelector(`nav a[href='#${id}']`);
+    $(id).hidden = id !== page;
+    if (id === page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.title = page === 'profiles' ? 'TidyTrail profiles' : 'TidyTrail settings';
+  if (location.hash === '#runs') $('runs').scrollIntoView();
+  else window.scrollTo(0, 0);
+}
+addEventListener('hashchange', openPage);
+openPage();
