@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TidyTrail</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../ui.css">
+<link rel="stylesheet" href="popup.css">
+<script type="module" src="popup.js"></script>
+</head>
+<body>
+
+<main class="screen" id="choose" hidden>
+  <header>
+    <span class="brand"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="var(--keep)"/><g fill="var(--on-fill)"><circle cx="7" cy="20.5" r="1.6" opacity=".5"/><circle cx="11" cy="17.5" r="1.8" opacity=".75"/></g><path d="M14.5 14.2l2.6 2.6 5-7.3" stroke="var(--on-fill)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>TidyTrail</span>
+    <button type="button" class="icon-btn" id="settings" aria-label="Settings"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></button>
+  </header>
+  <h1>What should we clear?</h1>
+  <div id="scope" role="radiogroup" aria-label="What to clear">
+    <label class="pick"><input type="radio" name="scope" value="all"><span>Everything</span></label>
+    <label class="pick"><input type="radio" name="scope" value="site"><span>This site</span></label>
+    <label class="pick"><input type="radio" name="scope" value="sites" checked><span>Website</span></label>
+    <label class="pick"><input type="radio" name="scope" value="keyword"><span>Keyword</span></label>
+  </div>
+  <div class="stack" id="term-row">
+    <label class="label" for="term" id="term-label"></label>
+    <input class="field" id="term" type="text" autocomplete="off" spellcheck="false">
+  </div>
+  <p id="site-row"></p>
+  <fieldset class="stack">
+    <legend class="label" style="margin-bottom: 6px">Visited in the last</legend>
+    <div id="range">
+      <label class="pick"><input type="radio" name="range" value="1h" aria-label="1 hour"><span>1 hr</span></label>
+      <label class="pick"><input type="radio" name="range" value="24h" aria-label="24 hours"><span>24 hr</span></label>
+      <label class="pick"><input type="radio" name="range" value="7d" aria-label="7 days" checked><span>7 days</span></label>
+      <label class="pick"><input type="radio" name="range" value="4w" aria-label="4 weeks"><span>4 wks</span></label>
+      <label class="pick"><input type="radio" name="range" value="ever" aria-label="All time"><span>Ever</span></label>
+      <label class="pick"><input type="radio" name="range" value="dates" aria-label="Choose dates"><span>Dates</span></label>
+    </div>
+    <div id="dates" hidden>
+      <input class="field" id="from" type="date" aria-label="From">
+      <input class="field" id="to" type="date" aria-label="To, included">
+    </div>
+  </fieldset>
+  <div id="trail">
+    <svg aria-hidden="true" viewBox="0 0 320 26"><path id="path" d="M5 18C40 2 72 2 108 13s70 14 106 2 66-12 101-3" fill="none"/><g id="dots"></g></svg>
+    <div id="counts" role="status"></div>
+  </div>
+  <button type="button" class="btn primary" id="go">Preview</button>
+  <div id="profiles">
+    <span class="small muted">Saved profiles</span>
+    <div id="profile-list"></div>
+  </div>
+</main>
+
+<main class="screen" id="preview" hidden>
+  <div class="back"><button type="button" class="icon-btn" data-home aria-label="Back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button>Preview</div>
+  <h1 id="preview-title" tabindex="-1"></h1>
+  <div class="list-head"><p class="muted" id="preview-about"></p><button type="button" class="link" id="toggle-all"></button></div>
+  <div id="list" role="region" aria-label="Matching visits" tabindex="0"></div>
+  <label class="check" id="backup-row"><input type="checkbox" id="backup" checked>Save a backup file first</label>
+  <p class="small muted">Chrome can't undo this. If sync is on, the visits may also disappear from your other devices.</p>
+  <div class="actions">
+    <button type="button" class="btn" data-home>Cancel</button>
+    <button type="button" class="btn danger" id="delete"></button>
+  </div>
+</main>
+
+<main class="screen message" id="working" hidden>
+  <div class="mid">
+    <div><h1 id="working-title" tabindex="-1"></h1><p class="muted" id="working-about" role="status"></p></div>
+    <progress id="progress" aria-label="Visits deleted"></progress>
+    <p class="muted">You can close this window. TidyTrail will finish in the background.</p>
+  </div>
+</main>
+
+<main class="screen message" id="done" hidden>
+  <div class="panel"><svg aria-hidden="true" viewBox="0 0 300 190" fill="none"><path d="M18 172C70 176 92 150 74 124s4-54 48-50" stroke="var(--edge)" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 18" opacity=".45"/><path d="M182 74c44 2 66-10 70-42" stroke="var(--keep)" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 18"/><circle cx="152" cy="82" r="36" fill="var(--keep)"/><path d="M136 83l11 11 21-24" stroke="var(--on-fill)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M252 34V8l24 8-24 9" fill="var(--clear)" stroke="var(--clear)" stroke-width="3" stroke-linejoin="round"/></svg></div>
+  <div><h1 id="done-title" tabindex="-1"></h1><p class="muted" id="done-about"></p></div>
+  <div class="facts" id="facts"></div>
+  <button type="button" class="btn primary" data-home>Clear something else</button>
+</main>
+
+<main class="screen message" id="empty" hidden>
+  <div class="mid">
+    <svg aria-hidden="true" viewBox="0 0 348 120" fill="none"><path d="M6 96C70 30 120 40 174 66s110 24 168-36" stroke="var(--line)" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 18"/><circle cx="174" cy="60" r="30" fill="var(--bg)" stroke="var(--keep)" stroke-width="7"/><path d="M197 83l20 21" stroke="var(--keep)" stroke-width="10" stroke-linecap="round"/></svg>
+    <div><h1 id="empty-title" tabindex="-1">No visits to clear</h1><p class="muted" id="empty-about"></p></div>
+  </div>
+  <div class="buttons">
+    <button type="button" class="btn primary" id="search-ever">Search all of my history</button>
+    <button type="button" class="btn" data-home>Change what to clear</button>
+  </div>
+</main>
+
+<main class="screen message" id="problem" hidden>
+  <div class="mid"><div><h1 id="problem-title" tabindex="-1"></h1><p class="muted" id="problem-about"></p></div></div>
+  <button type="button" class="btn primary" data-home>Back to start</button>
+</main>
+
+</body>
+</html>

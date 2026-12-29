@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { test } from 'bun:test';
+import { backupName, toBackup } from '../extension/lib/backup.js';
+import { hostMatches, hostOf, isKept, matchesQuery, parseHost, parseHosts, rangeBounds } from '../extension/lib/match.js';
+
+test('parseHost cleans up what people type', () => {
+  for (const [input, host] of [
+    ['youtube.com', 'youtube.com'],
+    ['  https://www.YouTube.com/watch?v=1 ', 'youtube.com'],
+    ['*.example.com', 'example.com'],
+    ['example.com:8080/a', 'example.com'],
+    ['localhost:3000', 'localhost'],
+    ['münchen.de', 'xn--mnchen-3ya.de'],
+  ]) assert.equal(parseHost(input), host, input);
+});
+
+test('parseHost refuses anything that is not a full address', () => {
+  for (const input of ['', ' ', 'com', 'two words', 'file:///etc/hosts', 'chrome://history', null]) assert.equal(parseHost(input), null, String(input));
+});
+
+test('parseHosts splits, removes repeats and reports mistakes', () => {
+  assert.deepEqual(parseHosts('a.com, www.a.com b.com oops'), { hosts: ['a.com', 'b.com'], invalid: ['oops'] });
+});
+
+test('a site never matches a different site with a similar name', () => {
+  assert.equal(hostMatches('example.com', 'example.com'), true);
+  assert.equal(hostMatches('mail.example.com', 'example.com'), true);
+  assert.equal(hostMatches('mail.example.com', 'example.com', false), false);
+  assert.equal(hostMatches('notexample.com', 'example.com'), false);
+  assert.equal(hostMatches('example.com.evil.net', 'example.com'), false);
+  assert.equal(hostMatches('example.com', 'mail.example.com'), false);
+});
+
+test('the keep list treats www as the same site', () => {
+  const keep = [{ host: 'example.com', subdomains: false }];
+  assert.equal(isKept('https://www.example.com/a', keep), true);
+  assert.equal(isKept('https://shop.example.com/a', keep), false);
+  assert.equal(hostOf('chrome-extension://abc/x.html'), null);
+});
+
+test('queries match what they say, and an unfinished query matches nothing', () => {
+  const item = { url: 'https://a.com/s?q=bike+repair', title: 'Search' };
+  assert.equal(matchesQuery(item, { scope: 'keyword', keyword: 'BIKE REPAIR' }), true);
+  assert.equal(matchesQuery(item, { scope: 'keyword', keyword: 'search' }), true);
+  assert.equal(matchesQuery(item, { scope: 'keyword', keyword: ' ' }), false);
+  assert.equal(matchesQuery(item, { scope: 'sites', hosts: [] }), false);
+  assert.equal(matchesQuery(item, {}), false);
+  assert.equal(matchesQuery({ url: 'https://a.com/%E0%A4%A' }, { scope: 'keyword', keyword: 'x' }), false);
+});
+
+test('date ranges cover whole local days', () => {
+  const now = new Date(2026, 11, 29, 12).getTime();
+  assert.deepEqual(rangeBounds('dates', now, '2026-12-01', '2026-12-02'), { start: new Date(2026, 11, 1).getTime(), end: new Date(2026, 11, 3).getTime() });
+  assert.equal(rangeBounds('dates', now, '2026-12-29', '2026-12-29').end, now);
+  assert.equal(rangeBounds('dates', now, '2026-12-03', '2026-12-02'), null);
+  assert.equal(rangeBounds('dates', now, '', '2026-12-02'), null);
+  assert.deepEqual(rangeBounds('ever', now), { start: 0, end: now });
+  assert.equal(rangeBounds('nonsense', now), null);
+});
+
+test('CSV backups are quoted and cannot run spreadsheet formulas', () => {
+  const visits = [{ url: 'https://a.com/', title: '=HYPERLINK("x"), hi', time: 0 }];
+  assert.equal(toBackup(visits, 'csv').text, '\ufeffvisited_at,title,url\r\n"1970-01-01T00:00:00.000Z","\'=HYPERLINK(""x""), hi","https://a.com/"\r\n');
+  assert.equal(JSON.parse(toBackup(visits, 'json').text).visits[0].title, visits[0].title);
+  assert.equal(backupName(new Date(2026, 0, 5), 'csv'), 'tidytrail-2026-01-05.csv');
+});

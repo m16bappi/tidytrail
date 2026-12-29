@@ -1,0 +1,65 @@
+# TidyTrail TODO
+
+## Setup
+
+- [x] Choose the name
+- [x] Create the project folder and Git repo
+- [x] Add README and .gitignore
+- [ ] Make the first commit
+- [ ] Create the GitHub repo and push
+- [x] Add `manifest.json` (Manifest V3) with only the permissions needed
+- [x] Design the icon (16, 32, 48 and 128 px)
+- [x] Build the popup layout
+- [x] Build the settings page
+
+## Version 1: core features
+
+- [x] Clear all history
+- [x] Clear a specific website
+- [x] Clear the current site
+- [x] Clear by time range (last hour, 24 hours, 7 days, 4 weeks, custom)
+- [x] Clear by keyword in the title or URL
+- [x] Search and select individual entries
+- [x] Keep list: sites that are never deleted
+- [x] Preview and confirm before deleting
+- [x] Export history to CSV or JSON before deleting
+- [x] Saved cleaning profiles
+
+## Version 1: testing
+
+- [x] Keep list is respected by every cleaning option, including "clear all"
+- [x] Preview count matches what is actually deleted
+- [x] Clearing `example.com` does not touch `notexample.com`
+- [x] Decide and test how subdomains are handled
+- [x] Works with a very large history
+- [x] Warn that synced devices may also lose the deleted history
+- [ ] Try every option in everyday Chrome, including "This site" from the toolbar
+
+## Version 1: launch
+
+- [ ] Check the name on the Chrome Web Store and in a trademark database
+- [ ] Write the privacy policy
+- [ ] Prepare store screenshots and description
+- [ ] Set up a Chrome Web Store developer account
+- [ ] Submit for review
+
+## Version 2: automation and other data
+
+- [ ] Scheduled cleaning (hourly, daily, weekly)
+- [ ] Clean when Chrome starts
+- [ ] Always-delete list
+- [ ] Auto-delete history older than a chosen number of days
+- [ ] Clear cookies and site data
+- [ ] Clear cache
+- [ ] Clear the download list
+- [ ] Clear saved form data
+
+## Version 3: extras
+
+- [ ] Keyboard shortcut
+- [ ] Right-click menu: "Delete this site from history"
+- [ ] Most visited sites with a delete button
+- [ ] Cleaning log (counts only, no site names)
+- [ ] Dark mode
+- [ ] Multiple languages
+- [ ] PIN lock for settings
