@@ -24,6 +24,15 @@
 - [x] Preview and confirm before deleting
 - [x] Export history to CSV or JSON before deleting
 - [x] Saved cleaning profiles
+- [x] New popup: separate tabs for custom choices and saved profiles
+- [x] One Settings page for profiles, schedules and recent runs
+- [x] Scheduled cleaning (hourly, daily, chosen days)
+- [x] Run a missed schedule the next time Chrome opens
+- [x] Warn when a schedule would miss visits
+- [x] Keep only the newest scheduled backups
+- [x] Clean when Chrome starts
+- [x] Cleaning log (counts only, no site names)
+- [x] Dark mode
 
 ## Version 1: testing
 
@@ -34,6 +43,7 @@
 - [x] Works with a very large history
 - [x] Warn that synced devices may also lose the deleted history
 - [x] Try every option in everyday Chrome, including "This site" from the toolbar
+- [ ] Try schedules in everyday Chrome, including "When Chrome opens"
 
 ## Version 1: launch
 
@@ -45,8 +55,6 @@
 
 ## Version 2: automation and other data
 
-- [ ] Scheduled cleaning (hourly, daily, weekly)
-- [ ] Clean when Chrome starts
 - [ ] Always-delete list
 - [ ] Auto-delete history older than a chosen number of days
 - [ ] Clear cookies and site data
@@ -59,7 +67,5 @@
 - [ ] Keyboard shortcut
 - [ ] Right-click menu: "Delete this site from history"
 - [ ] Most visited sites with a delete button
-- [ ] Cleaning log (counts only, no site names)
-- [ ] Dark mode
 - [ ] Multiple languages
 - [ ] PIN lock for settings

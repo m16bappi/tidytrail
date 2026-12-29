@@ -3,12 +3,12 @@
   "name": "TidyTrail: Safe History Cleaner",
   "short_name": "TidyTrail",
   "version": "1.0.0",
-  "description": "Preview, back up, then clear your browsing history by website, keyword or date. Everything stays on your device.",
+  "description": "Preview, back up and clear your history by website, keyword or date, or on a schedule. Everything stays on your device.",
   "minimum_chrome_version": "116",
   "icons": { "16": "assets/icons/16.png", "32": "assets/icons/32.png", "48": "assets/icons/48.png", "128": "assets/icons/128.png" },
   "action": { "default_title": "TidyTrail", "default_popup": "popup/popup.html" },
   "options_ui": { "page": "options/options.html", "open_in_tab": true },
   "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["history", "storage", "activeTab", "downloads", "offscreen"],
+  "permissions": ["history", "storage", "activeTab", "downloads", "offscreen", "alarms", "notifications"],
   "incognito": "not_allowed"
 }

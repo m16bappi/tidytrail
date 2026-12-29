@@ -1,15 +1,17 @@
 import { scan } from '../lib/history.js';
 import { RANGES, parseHost, parseHosts, rangeBounds } from '../lib/match.js';
-import { getSettings } from '../lib/settings.js';
+import { describeProfile, plural } from '../lib/profiles.js';
+import { DAYS, betterRange, describeMoment, describeSchedule, newSchedule } from '../lib/schedule.js';
+import { getSettings, updateProfiles } from '../lib/settings.js';
 
 const $ = (id) => document.getElementById(id);
-const plural = (n, word = 'visit') => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 const PAGE = 200;
 
 const settings = await getSettings();
 window.setTheme(settings.theme);
 let siteHost = null; // website in the current tab
 let current = null; // { query, range, found }: what the counts and preview are showing
+let origin = 'home'; // the screen to go back to from the preview
 let scanId = 0;
 let unticked = new Set();
 
@@ -24,12 +26,47 @@ function show(id) {
   $(id).querySelector('h1[tabindex]')?.focus({ preventScroll: true });
 }
 
-/* ---------- Choose ---------- */
+function openSettings(hash = '') {
+  chrome.tabs.create({ url: chrome.runtime.getURL(`options/options.html${hash}`) });
+  window.close();
+}
 
 const picked = (name) => document.querySelector(`input[name=${name}]:checked`).value;
 const pick = (name, value) => {
   document.querySelector(`input[name=${name}][value='${value}']`).checked = true;
 };
+
+async function search(form, id) {
+  const bounds = rangeBounds(form.range, Date.now(), form.from, form.to);
+  const found = await scan(form.query, bounds, settings.keepList, () => id === scanId);
+  return id === scanId ? found : null;
+}
+
+/* ---------- Tabs ---------- */
+
+function openTab(name, note) {
+  for (const tab of ['custom', 'saved']) {
+    $(tab).hidden = tab !== name;
+    $(`tab-${tab}`).setAttribute('aria-selected', tab === name);
+    $(`tab-${tab}`).tabIndex = tab === name ? 0 : -1;
+  }
+  $('profile-count').textContent = settings.profiles.length;
+  $('name-form').hidden = true;
+  if (name === 'custom') refresh();
+  else drawCards(note);
+}
+
+$('tab-custom').onclick = () => openTab('custom');
+$('tab-saved').onclick = () => openTab('saved');
+$('tabs').onkeydown = (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const next = $('custom').hidden ? 'custom' : 'saved';
+  openTab(next);
+  $(`tab-${next}`).focus();
+};
+
+/* ---------- Custom ---------- */
+
 const terms = { sites: '', keyword: '' };
 
 /** Reads the form. Returns { query, range } or { hint } when something is missing. */
@@ -94,6 +131,8 @@ async function refresh() {
   current = null;
   $('go').textContent = 'Preview';
   $('go').disabled = true;
+  $('save-as').hidden = form.hint || form.range === 'dates' || !$('name-form').hidden;
+  if (form.hint || form.range === 'dates') $('name-form').hidden = true;
   if (form.hint) return drawCounts(null, form.hint);
   drawCounts(null, 'Counting visits…');
   const found = await search(form, id);
@@ -102,12 +141,6 @@ async function refresh() {
   drawCounts(found);
   $('go').disabled = false;
   $('go').textContent = found.toClear ? `Preview ${plural(found.toClear)}` : 'Preview';
-}
-
-async function search(form, id) {
-  const bounds = rangeBounds(form.range, Date.now(), form.from, form.to);
-  const found = await scan(form.query, bounds, settings.keepList, () => id === scanId);
-  return id === scanId ? found : null;
 }
 
 function drawCounts(found, hint) {
@@ -141,26 +174,195 @@ function drawCounts(found, hint) {
   );
 }
 
-function drawProfiles() {
-  const open = (hash) => () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL(`options/options.html${hash}`) });
-    window.close();
-  };
-  $('profile-list').replaceChildren(
-    ...(settings.profiles.length
-      ? settings.profiles.map((p) => el('button', { type: 'button', className: 'chip', textContent: p.name, onclick: () => runProfile(p) }))
-      : [el('button', { type: 'button', className: 'link', textContent: 'Create a profile', onclick: open('#profiles') })]),
+let typing;
+$('term').oninput = () => {
+  terms[picked('scope')] = $('term').value;
+  // The old count no longer matches what is typed, so it cannot be used from here on.
+  scanId++;
+  current = null;
+  $('go').disabled = true;
+  clearTimeout(typing);
+  typing = setTimeout(refresh, 250);
+};
+$('term').onkeydown = async (e) => {
+  if (e.key !== 'Enter') return;
+  clearTimeout(typing);
+  await refresh();
+  if (current) openPreview('home');
+};
+for (const input of document.querySelectorAll('#scope input, #range input, #dates input')) input.onchange = refresh;
+$('go').onclick = () => current && openPreview('home');
+
+$('save-as').onclick = () => {
+  $('save-as').hidden = true;
+  $('name-form').hidden = false;
+  $('name').value = '';
+  $('name').focus();
+};
+$('name-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const { query, range, hint } = readForm();
+  if (hint || range === 'dates') return;
+  const { scope, hosts, keyword } = query;
+  const profile = { id: crypto.randomUUID(), name: $('name').value.trim() || query.name.slice(0, 30), scope, hosts, keyword, range, schedule: null };
+  settings.profiles = await updateProfiles((all) => [profile, ...all]);
+  openTab('saved', `${profile.name} is saved. Add a schedule to run it automatically.`);
+  $('tab-saved').focus();
+};
+
+/* ---------- Saved profiles ---------- */
+
+const icon = (d) => `<svg aria-hidden="true" viewBox="0 0 20 20">${d}</svg>`;
+const CLOCK = icon('<circle cx="10" cy="10" r="7"/><path d="M10 6v4.2l2.8 1.8"/>');
+const PLUS = icon('<path d="M10 5v10M5 10h10"/>');
+const CHEVRON = icon('<path d="M8 4l6 6-6 6"/>');
+const fromHtml = (html) => document.createRange().createContextualFragment(html); // only for the icons above
+
+const formOf = (p) => ({ query: { ...p, name: p.scope === 'all' ? 'All websites' : p.scope === 'keyword' ? `"${p.keyword}"` : p.hosts.join(', ') }, range: p.range });
+
+async function drawCards(note) {
+  drawSavedNote(note);
+  const counts = new Map();
+  $('cards').replaceChildren(
+    ...settings.profiles.map((p) => {
+      const count = el('span', { className: 'count', textContent: '…' });
+      counts.set(p, count);
+      const text = el('span', { className: 'text' }, el('span', { className: 'name', textContent: p.name }), el('span', { className: 'about', textContent: describeProfile(p) }));
+      const open = el('button', { type: 'button', className: 'open', onclick: () => openProfile(p) }, text, count, fromHtml(CHEVRON));
+      const s = p.schedule;
+      const state = s ? el('span', { textContent: `${describeSchedule(s)}${s.on ? '' : ', paused'}` }) : el('span', { textContent: 'Add a schedule' });
+      const when = el('button', { type: 'button', className: `when${s?.on ? ' on' : ''}`, onclick: () => openSchedule(p) }, fromHtml(s ? CLOCK : PLUS), state, ...(s ? [el('span', { textContent: 'Change' })] : []));
+      when.setAttribute('aria-label', `${state.textContent}, ${p.name}`);
+      return el('div', { className: 'card' }, open, when);
+    }),
+  );
+  if (!settings.profiles.length) {
+    $('cards').append(el('p', { className: 'none', textContent: 'No saved profiles yet. Make your choices under Custom, then save them here.' }));
+  }
+  const id = ++scanId;
+  for (const [p, count] of counts) {
+    const found = await search(formOf(p), id);
+    if (!found) return;
+    count.textContent = plural(found.toClear);
+  }
+}
+
+async function drawSavedNote(note) {
+  const { runs = [] } = await chrome.storage.local.get('runs');
+  const [last] = runs;
+  if (note || !last) {
+    $('saved-note').replaceChildren(el('span', { className: 'muted', textContent: note ?? 'Your ready-made choices. Pick one to preview it, or run it on a schedule.' }));
+    return;
+  }
+  const title = {
+    done: `${plural(last.deleted)} cleared automatically`,
+    empty: 'Nothing to clear at the last run',
+    'no-backup': 'Last run skipped: no backup saved',
+    failed: 'Something went wrong at the last run',
+  }[last.result];
+  $('saved-note').replaceChildren(
+    el('span', {}, el('strong', { textContent: title }), el('span', { className: 'muted', textContent: `${last.profile}, ${describeMoment(last.at)}` })),
+    el('button', { type: 'button', className: 'link', textContent: 'See all runs', onclick: () => openSettings('#runs') }),
   );
 }
 
-async function runProfile(p) {
-  pick('scope', p.scope);
-  pick('range', p.range);
-  if (p.scope === 'sites') terms.sites = p.hosts.join(', ');
-  if (p.scope === 'keyword') terms.keyword = p.keyword;
-  await refresh();
-  if (current) openPreview();
+async function openProfile(p, from = 'home') {
+  const form = formOf(p);
+  const found = await search(form, ++scanId);
+  if (!found) return;
+  current = { ...form, found };
+  openPreview(from);
 }
+
+$('new-profile').onclick = () => openTab('custom');
+$('manage').onclick = () => openSettings('#profiles');
+
+/* ---------- Schedule ---------- */
+
+let edited = null; // { profile, schedule, range }: changes that are not saved yet
+
+function openSchedule(profile) {
+  edited = { profile, range: profile.range, schedule: structuredClone(profile.schedule ?? newSchedule()) };
+  $('s-name').textContent = profile.name;
+  $('s-off').hidden = !profile.schedule;
+  $('s-save').textContent = profile.schedule ? 'Save changes' : 'Turn on schedule';
+  $('s-backup').checked = edited.schedule.backup;
+  $('s-notify').checked = edited.schedule.notify;
+  $('time').value = edited.schedule.time;
+  pick('freq', edited.schedule.freq);
+  drawSchedule();
+  show('schedule');
+}
+
+async function drawSchedule() {
+  const { schedule: s, profile } = edited;
+  const draft = { ...profile, range: edited.range };
+  $('s-about').textContent = describeProfile(draft);
+  $('time-row').hidden = s.freq !== 'day' && s.freq !== 'days';
+  $('days').hidden = s.freq !== 'days';
+  $('time-label').textContent = s.freq === 'days' ? 'Days and time' : 'Time';
+  $('days').replaceChildren(
+    ...DAYS.map((name, i) => {
+      const day = el('button', { type: 'button', textContent: name.slice(0, 3) });
+      day.setAttribute('aria-label', name);
+      day.setAttribute('aria-pressed', s.days.includes(i));
+      day.onclick = () => {
+        const next = s.days.includes(i) ? s.days.filter((d) => d !== i) : [...s.days, i].sort();
+        if (next.length) s.days = next;
+        drawSchedule();
+        $('days').children[i].focus();
+      };
+      return day;
+    }),
+  );
+  const better = betterRange(s, edited.range);
+  if (better) {
+    scanId++;
+    $('hint-title').textContent = 'Some visits would be missed';
+    $('hint-text').textContent = `Runs are further apart than ${RANGES[edited.range].label}`;
+    $('hint-go').textContent = `Use ${RANGES[better].label.replace('the last ', '')}`;
+    $('hint-go').onclick = () => {
+      edited.range = better;
+      drawSchedule();
+    };
+    return;
+  }
+  $('hint-title').textContent = 'Counting visits…';
+  $('hint-text').textContent = 'Your keep list stays protected';
+  $('hint-go').textContent = 'See them';
+  $('hint-go').onclick = () => openProfile(draft, 'schedule');
+  const found = await search(formOf(draft), ++scanId);
+  if (found) $('hint-title').textContent = `${plural(found.toClear)} would go now`;
+}
+
+for (const input of document.querySelectorAll('#freq input')) {
+  input.onchange = () => {
+    edited.schedule.freq = input.value;
+    drawSchedule();
+  };
+}
+$('time').onchange = () => {
+  if ($('time').value) edited.schedule.time = $('time').value;
+  else $('time').value = edited.schedule.time;
+};
+$('s-backup').onchange = (e) => (edited.schedule.backup = e.target.checked);
+$('s-notify').onchange = (e) => (edited.schedule.notify = e.target.checked);
+
+async function saveSchedule(patch, note) {
+  const { id } = edited.profile;
+  settings.profiles = await updateProfiles((all) => all.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  show('home');
+  openTab('saved', note);
+}
+$('s-save').onclick = () => {
+  const schedule = { ...edited.schedule, on: true };
+  saveSchedule({ schedule, range: edited.range }, `${edited.profile.name} will run automatically. ${describeSchedule(schedule)}.`);
+};
+$('s-off').onclick = () => saveSchedule({ schedule: null }, `The schedule for ${edited.profile.name} is off.`);
+$('schedule-back').onclick = () => {
+  show('home');
+  openTab('saved');
+};
 
 /* ---------- Preview ---------- */
 
@@ -173,15 +375,15 @@ const dayName = (time) => {
   return new Date(time).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
 
-function openPreview() {
+function openPreview(from) {
+  origin = from;
   const { found, query } = current;
   if (!found.toClear) {
-    const ever = current.range === 'ever';
     $('empty-title').textContent = found.kept ? 'Nothing to delete' : 'No visits to clear';
     $('empty-about').textContent = found.kept
       ? `All ${plural(found.kept)} that matched are on your keep list.`
       : `No visits found for ${query.scope === 'all' ? 'any website' : query.name} in ${describeRange(current)}.`;
-    $('search-ever').hidden = ever;
+    $('search-ever').hidden = current.range === 'ever';
     return show('empty');
   }
   unticked = new Set();
@@ -254,13 +456,29 @@ $('delete').onclick = async () => {
   drawJob((await chrome.storage.session.get('job')).job);
 };
 
+$('search-ever').onclick = async () => {
+  const form = { ...current, range: 'ever' };
+  const found = await search(form, ++scanId);
+  if (!found) return;
+  current = { ...form, found };
+  openPreview(origin);
+};
+
+for (const button of document.querySelectorAll('[data-back]')) {
+  button.onclick = () => {
+    show(origin);
+    if (origin === 'schedule') drawSchedule();
+    else openTab($('custom').hidden ? 'saved' : 'custom');
+  };
+}
+
 /* ---------- Progress and result ---------- */
 
 const STALE = 45_000;
 
-function problem(title, about) {
+function problem(title, text) {
   $('problem-title').textContent = title;
-  $('problem-about').textContent = about;
+  $('problem-about').textContent = text;
   show('problem');
 }
 
@@ -303,42 +521,17 @@ chrome.storage.session.onChanged.addListener((changes) => {
   if (changes.job?.newValue) drawJob(changes.job.newValue);
 });
 
-async function home() {
-  await chrome.storage.session.remove('job'); // the result has been seen
-  show('choose');
-  refresh();
+for (const button of document.querySelectorAll('[data-home]')) {
+  button.onclick = async () => {
+    await chrome.storage.session.remove('job'); // the result has been seen
+    show('home');
+    openTab('custom');
+  };
 }
 
 /* ---------- Start ---------- */
 
-let typing;
-$('term').oninput = () => {
-  terms[picked('scope')] = $('term').value;
-  // The old count no longer matches what is typed, so it cannot be used from here on.
-  scanId++;
-  current = null;
-  $('go').disabled = true;
-  clearTimeout(typing);
-  typing = setTimeout(refresh, 250);
-};
-$('term').onkeydown = async (e) => {
-  if (e.key !== 'Enter') return;
-  clearTimeout(typing);
-  await refresh();
-  if (current) openPreview();
-};
-for (const input of document.querySelectorAll('#scope input, #range input, #dates input')) input.onchange = refresh;
-$('go').onclick = () => current && openPreview();
-$('settings').onclick = () => {
-  chrome.runtime.openOptionsPage();
-  window.close();
-};
-$('search-ever').onclick = async () => {
-  pick('range', 'ever');
-  await refresh();
-  if (current) openPreview();
-};
-for (const button of document.querySelectorAll('[data-home]')) button.onclick = home;
+$('settings').onclick = () => openSettings();
 
 const today = new Date();
 $('to').value = $('from').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -346,14 +539,11 @@ $('to').max = $('from').max = $('to').value;
 
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 siteHost = /^https?:/.test(tab?.url ?? '') ? parseHost(tab.url) : null;
-if (siteHost) pick('scope', 'site');
-drawProfiles();
+terms.sites = siteHost ?? '';
 
 const { job } = await chrome.storage.session.get('job');
-const wanted = settings.profiles.find((p) => p.id === new URLSearchParams(location.search).get('profile'));
 if (job) drawJob(job);
 else {
-  show('choose');
-  if (wanted) runProfile(wanted);
-  else refresh();
+  show('home');
+  openTab('custom');
 }

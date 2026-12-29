@@ -36,7 +36,7 @@ h1:focus { outline: none; } /* focused by script so screen readers announce a ne
 .btn.danger { border-color: transparent; background: var(--clear); color: var(--on-fill); }
 .link { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--keep); font-weight: 600; }
 .link.danger { color: var(--clear); }
-.chip { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.soft { min-height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--keep-soft); font-weight: 600; }
 
 .field { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); font-size: 15px; }
 .field::placeholder { color: var(--muted); opacity: 1; }
