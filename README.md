@@ -52,16 +52,17 @@ src/
   app.css             Tailwind setup, light and dark colors, shared component classes
   lib/                Logic used by more than one part
     types.ts          Shapes shared by all parts: profiles, schedules, cleans, messages
-    dom.ts            Finding and creating page elements
+    storage.ts        Settings, saved profiles, the log of runs, and the clean in progress
+    text.ts           Wording and date formats
+    ui.ts             Page elements and buttons, and opening the settings page
+    preferences.ts    The settings an open page works with
     match.ts          Which visits match, and what the keep list protects
     history.ts        Finding and deleting visits
     clean.ts          Saves the backup, deletes visits, then clears cache and cookies
     extras.ts         Clearing cached files and cookies, and when Chrome cannot
     schedule.ts       When a schedule runs next
     scheduler.ts      Runs due schedules, keeps the log and old backups in order
-    profiles.ts       Wording for saved profiles
     backup.ts         CSV and JSON files
-    settings.ts       Saved settings
 public/               Copied as is
   icons/              SVG source, and the PNG sizes Chrome requires
   fonts/              Bundled fonts and their licenses

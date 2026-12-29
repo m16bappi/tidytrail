@@ -1,17 +1,16 @@
 // The Custom tab: choose what to clear.
-import { $, buttonById, el, inputById } from '@/lib/dom'
-import { allowedExtras, blockedExtras, extrasName } from '@/lib/extras'
+import { allowedExtras, blockedExtras } from '@/lib/extras'
 import type { Blocked } from '@/lib/extras'
 import { parseHost, parseHosts, rangeBounds } from '@/lib/match'
-import { plural } from '@/lib/profiles'
-import { updateProfiles } from '@/lib/settings'
+import { settings } from '@/lib/preferences'
+import { updateProfiles } from '@/lib/storage'
+import { extrasName, isoDay, plural } from '@/lib/text'
 import type { Found, Profile } from '@/lib/types'
+import { $, buttonById, el, inputById } from '@/lib/ui'
+import { picked, search, startSearch } from '@/entrypoints/popup/choices'
 import type { Choices, Selection } from '@/entrypoints/popup/choices'
 import { openPreview } from '@/entrypoints/popup/preview'
-import { picked } from '@/entrypoints/popup/radios'
-import { backToTabs, onTabOpen, openTab } from '@/entrypoints/popup/screens'
-import { search, startSearch } from '@/entrypoints/popup/search'
-import { settings } from '@/entrypoints/popup/settings'
+import { backToTabs, onTabOpen, openTab } from '@/entrypoints/popup/navigation'
 
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
 const siteHost = tab?.url && /^https?:/.test(tab.url) ? parseHost(tab.url) : null
@@ -184,11 +183,10 @@ nameForm.onsubmit = async (e) => {
   $('tab-saved').focus()
 }
 
-const today = new Date()
-const isoToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+const today = isoDay(new Date())
 for (const id of ['from', 'to']) {
-  inputById(id).value = isoToday
-  inputById(id).max = isoToday
+  inputById(id).value = today
+  inputById(id).max = today
 }
 
 onTabOpen('custom', () => {

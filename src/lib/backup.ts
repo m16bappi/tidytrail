@@ -1,4 +1,5 @@
 // Turns visits into a file. No Chrome APIs here.
+import { isoDay } from '@/lib/text'
 import type { BackupFormat, Visit } from '@/lib/types'
 
 function csvCell(value: string) {
@@ -18,7 +19,4 @@ export function toBackup(visits: Visit[], format: BackupFormat) {
   return { type: 'text/csv', text: `\ufeffvisited_at,title,url\r\n${lines.join('\r\n')}\r\n` }
 }
 
-export function backupName(date: Date, format: BackupFormat) {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `tidytrail-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}.${format}`
-}
+export const backupName = (date: Date, format: BackupFormat) => `tidytrail-${isoDay(date)}.${format}`

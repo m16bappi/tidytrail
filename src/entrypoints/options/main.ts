@@ -1,13 +1,11 @@
-import { $, el, inputById } from '@/lib/dom'
 import { blockedExtras } from '@/lib/extras'
-import { RANGES, parseHost, parseHosts } from '@/lib/match'
-import { describeProfile, describeResult } from '@/lib/profiles'
-import { DAYS, betterRange, describeMoment, describeSchedule, newSchedule, nextRun } from '@/lib/schedule'
-import { getSettings, saveSettings, updateProfiles } from '@/lib/settings'
+import { parseHost, parseHosts, RANGES } from '@/lib/match'
+import { settings } from '@/lib/preferences'
+import { betterRange, describeMoment, describeSchedule, newSchedule, nextRun, scheduleWarning } from '@/lib/schedule'
+import { getRuns, getSettings, saveSettings, updateProfiles } from '@/lib/storage'
+import { capital, describeProfile, describeResult } from '@/lib/text'
 import type { BackupFormat, Profile, Query, RangeId, Run, Schedule, Theme } from '@/lib/types'
-
-const settings = await getSettings()
-window.setTheme(settings.theme)
+import { $, drawDays, el, inputById, pickRadio, radios, showFileButton } from '@/lib/ui'
 
 const addInput = inputById('add')
 const editor = $('editor', HTMLDialogElement)
@@ -174,26 +172,15 @@ function drawEditor() {
       : signsOut
         ? 'You will be signed out of these websites.'
         : ''
-  $('p-schedule-note').textContent =
-    `Scheduled cleans delete without asking you first.${signsOut ? " You'll be signed out each time." : ''}`
+  $('p-schedule-note').textContent = scheduleWarning(signsOut)
   const freq = pickedFreq()
   $('p-days').hidden = freq !== 'days'
   timeInput.hidden = freq !== 'days' && freq !== 'day'
   $('p-options').hidden = freq === 'none'
-  $('p-days').replaceChildren(
-    ...DAYS.map((name, i) => {
-      const day = el('button', { type: 'button', className: 'day-toggle h-11', textContent: name.slice(0, 3) })
-      day.setAttribute('aria-label', name)
-      day.setAttribute('aria-pressed', String(days.includes(i)))
-      day.onclick = () => {
-        const next = days.includes(i) ? days.filter((d) => d !== i) : [...days, i].sort()
-        if (next.length) days = next
-        drawEditor()
-        $('p-days').querySelectorAll('button')[i].focus()
-      }
-      return day
-    }),
-  )
+  drawDays($('p-days'), days, (next) => {
+    days = next
+    drawEditor()
+  })
   const range = pickedRange()
   const better = freq !== 'none' && betterRange({ freq, days }, range)
   $('p-warning').textContent = better
@@ -298,7 +285,7 @@ const NO_BACKUP: Partial<Record<Run['result'], string>> = {
 let allRuns = false
 
 async function drawRuns() {
-  const { runs = [] } = await chrome.storage.local.get<{ runs?: Run[] }>('runs')
+  const runs = await getRuns()
   const files = new Map((await chrome.downloads.search({})).map((d) => [d.id, d.exists]))
   $('runs-table').hidden = !runs.length
   $('no-runs').hidden = runs.length > 0
@@ -313,20 +300,15 @@ async function drawRuns() {
       }[r.result]
       const { file } = r
       let backup: Node | string = NO_BACKUP[r.result] ?? (r.deleted ? 'Off' : 'None needed')
-      if (file)
-        backup = files.get(file.id)
-          ? el('button', {
-              type: 'button',
-              className: 'link link-underline min-h-8 p-0',
-              textContent: 'Show file',
-              onclick: () => chrome.downloads.show(file.id),
-            })
-          : 'Removed'
-      const when = describeMoment(r.at)
+      if (file && files.get(file.id)) {
+        const button = showFileButton(file)
+        button.classList.add('min-h-8', 'p-0')
+        backup = button
+      } else if (file) backup = 'Removed'
       return el(
         'tr',
         {},
-        el('th', { scope: 'row', textContent: when[0].toUpperCase() + when.slice(1) }),
+        el('th', { scope: 'row', textContent: capital(describeMoment(r.at)) }),
         el('td', { textContent: r.profile }),
         el('td', {
           textContent: result,
@@ -360,10 +342,8 @@ offerBackup.checked = settings.offerBackup
 offerBackup.onchange = () => saveSettings({ offerBackup: offerBackup.checked })
 
 function bindRadios<T extends string>(name: string, current: T, onPick: (value: T) => void) {
-  for (const input of document.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)) {
-    input.checked = input.value === current
-    input.onchange = () => onPick(input.value as T)
-  }
+  pickRadio(name, current)
+  for (const input of radios(name)) input.onchange = () => onPick(input.value as T)
 }
 bindRadios<BackupFormat>('format', settings.backupFormat, (backupFormat) => saveSettings({ backupFormat }))
 bindRadios<Theme>('theme', settings.theme, (theme) => {

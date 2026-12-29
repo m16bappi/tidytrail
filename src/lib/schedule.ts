@@ -63,6 +63,10 @@ export function describeSchedule(s: Schedule | null) {
   return `${names.join(', ').replace(/, (\w+)$/, ' and $1')} at ${clock(s.time)}`
 }
 
+/** Shown wherever a schedule is set up. */
+export const scheduleWarning = (signsOut: boolean) =>
+  `Scheduled cleans delete without asking you first.${signsOut ? " You'll be signed out each time." : ''}`
+
 /** "today at 18:00", "yesterday at 09:15", "Fri 25 Dec at 18:00" */
 export function describeMoment(ms: number, now = Date.now()) {
   const d = new Date(ms)

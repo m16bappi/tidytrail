@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'bun:test'
-import { blockedExtras, cookieDomain, extrasName, removalOptions } from '@/lib/extras'
-import { describeProfile, describeResult } from '@/lib/profiles'
+import { blockedExtras, cookieDomain, removalOptions } from '@/lib/extras'
+import { describeProfile, describeResult, extrasName } from '@/lib/text'
 import type { Profile, Query } from '@/lib/types'
 
 const urls = [

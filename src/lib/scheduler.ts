@@ -3,13 +3,12 @@ import { clean, inTurn } from '@/lib/clean'
 import { allowedExtras } from '@/lib/extras'
 import { scan } from '@/lib/history'
 import { rangeBounds } from '@/lib/match'
-import { describeResult } from '@/lib/profiles'
 import { nextRun } from '@/lib/schedule'
-import { getSettings } from '@/lib/settings'
+import { addRun, getSettings } from '@/lib/storage'
+import { describeResult } from '@/lib/text'
 import type { Profile, Run, Schedule } from '@/lib/types'
 
 const ALARM = 'next-clean'
-const MAX_RUNS = 100
 
 type Scheduled = Profile & { schedule: Schedule }
 /** When each profile runs next, by profile id. The key changes when its schedule does. */
@@ -94,15 +93,9 @@ async function runProfile(profile: Scheduled, dueAt: number) {
   } finally {
     clearInterval(heartbeat)
   }
-  await saveRun(run)
+  await addRun(run)
   if (run.file) await removeOldBackups(profile.id, run.file.id)
   if (profile.schedule.notify && run.result !== 'empty') await notify(run)
-}
-
-/** Keeps counts only. The pages themselves are never written here. */
-async function saveRun(run: Run) {
-  const { runs = [] } = await chrome.storage.local.get<{ runs?: Run[] }>('runs')
-  await chrome.storage.local.set({ runs: [run, ...runs].slice(0, MAX_RUNS) })
 }
 
 async function removeOldBackups(profileId: string, newest: number) {

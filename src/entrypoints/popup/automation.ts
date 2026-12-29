@@ -1,17 +1,14 @@
 // The schedule of one saved profile.
-import { $, el, inputById } from '@/lib/dom'
-import { ExtrasName, extrasName, shortExtras } from '@/lib/extras'
 import { RANGES } from '@/lib/match'
-import { describeProfile, plural } from '@/lib/profiles'
-import { DAYS, betterRange, describeSchedule, newSchedule } from '@/lib/schedule'
-import { updateProfiles } from '@/lib/settings'
+import { settings } from '@/lib/preferences'
+import { betterRange, describeSchedule, newSchedule, scheduleWarning } from '@/lib/schedule'
+import { updateProfiles } from '@/lib/storage'
+import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
 import type { Profile, RangeId, Schedule } from '@/lib/types'
-import { formOf } from '@/entrypoints/popup/choices'
+import { $, drawDays, inputById, radios } from '@/lib/ui'
+import { formOf, pick, picked, search, startSearch } from '@/entrypoints/popup/choices'
 import { openProfile } from '@/entrypoints/popup/preview'
-import { pick, picked } from '@/entrypoints/popup/radios'
-import { openTab, show } from '@/entrypoints/popup/screens'
-import { search, startSearch } from '@/entrypoints/popup/search'
-import { settings } from '@/entrypoints/popup/settings'
+import { openTab, show } from '@/entrypoints/popup/navigation'
 
 const time = inputById('time')
 let edited: { profile: Profile; schedule: Schedule; range: RangeId } | null = null // changes that are not saved yet
@@ -44,20 +41,10 @@ async function drawSchedule() {
   $('time-row').hidden = s.freq !== 'day' && s.freq !== 'days'
   $('days').hidden = s.freq !== 'days'
   $('time-label').textContent = s.freq === 'days' ? 'Days and time' : 'Time'
-  $('days').replaceChildren(
-    ...DAYS.map((name, i) => {
-      const day = el('button', { type: 'button', className: 'day-toggle', textContent: name.slice(0, 3) })
-      day.setAttribute('aria-label', name)
-      day.setAttribute('aria-pressed', String(s.days.includes(i)))
-      day.onclick = () => {
-        const next = s.days.includes(i) ? s.days.filter((d) => d !== i) : [...s.days, i].sort()
-        if (next.length) s.days = next
-        drawSchedule()
-        $('days').querySelectorAll('button')[i].focus()
-      }
-      return day
-    }),
-  )
+  drawDays($('days'), s.days, (days) => {
+    s.days = days
+    drawSchedule()
+  })
   const better = betterRange(s, draft.range)
   if (better) {
     startSearch()
@@ -71,8 +58,7 @@ async function drawSchedule() {
     return
   }
   $('hint-title').textContent = profile.history ? 'Counting visits…' : `${ExtrasName(profile)} would be cleared`
-  $('s-warning').textContent =
-    `Scheduled cleans delete without asking you first.${profile.siteData ? " You'll be signed out each time." : ''}`
+  $('s-warning').textContent = scheduleWarning(profile.siteData)
   $('hint-text').textContent = 'Your keep list stays protected'
   $('hint-go').textContent = profile.history ? 'See them' : 'Details'
   $('hint-go').onclick = () => openProfile(changed, backToSchedule)
@@ -82,7 +68,7 @@ async function drawSchedule() {
       `${plural(found.toClear)}${!extrasName(profile) ? '' : profile.cache && profile.siteData ? ', cookies and cache' : ` and ${shortExtras(profile)}`} would go now`
 }
 
-for (const input of document.querySelectorAll<HTMLInputElement>('#freq input')) {
+for (const input of radios('freq')) {
   input.onchange = () => {
     if (!edited) return
     edited.schedule.freq = picked('freq')

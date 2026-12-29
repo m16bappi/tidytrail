@@ -1,9 +1,10 @@
-import '@/entrypoints/popup/custom'
-import '@/entrypoints/popup/saved'
-import { drawJob, savedJob } from '@/entrypoints/popup/result'
-import { openTab, show } from '@/entrypoints/popup/screens'
+import { getJob } from '@/lib/storage'
+import { drawJob } from '@/entrypoints/popup/progress'
+import { openTab, show } from '@/entrypoints/popup/navigation'
+import '@/entrypoints/popup/form'
+import '@/entrypoints/popup/profiles'
 
-const job = await savedJob()
+const job = await getJob()
 if (job) drawJob(job)
 else {
   show('home')

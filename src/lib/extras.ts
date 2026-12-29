@@ -99,16 +99,3 @@ export async function clearExtras({
   await chrome.browsingData.remove(options, { cache, ...(cookies ? SITE_DATA : {}) })
   return { cache, siteData: cookies }
 }
-
-const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
-
-/** "cached files", "cookies and site data", "cookies, site data and cached files" */
-export function extrasName({ cache, siteData }: Partial<Extras>) {
-  if (cache && siteData) return 'cookies, site data and cached files'
-  return siteData ? 'cookies and site data' : cache ? 'cached files' : ''
-}
-export const ExtrasName = (extras: Partial<Extras>) => capital(extrasName(extras) || ' ')
-
-/** For small spaces: "cache", "cookies", "cache and cookies" */
-export const shortExtras = ({ cache, siteData }: Partial<Extras>) =>
-  [cache && 'cache', siteData && 'cookies'].filter(Boolean).join(' and ')

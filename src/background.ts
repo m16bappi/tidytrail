@@ -2,7 +2,9 @@
 import { defineBackground } from 'wxt/utils/define-background'
 import { clean, inTurn } from '@/lib/clean'
 import { runDue, runOnOpen } from '@/lib/scheduler'
+import { saveJob } from '@/lib/storage'
 import type { Job, Message } from '@/lib/types'
+import { openSettingsPage } from '@/lib/ui'
 
 export default defineBackground({
   type: 'module',
@@ -18,7 +20,7 @@ export default defineBackground({
     })
     chrome.notifications.onClicked.addListener((id) => {
       chrome.notifications.clear(id)
-      chrome.tabs.create({ url: chrome.runtime.getURL('options.html#runs') })
+      openSettingsPage('#runs')
     })
 
     let running = false
@@ -42,7 +44,7 @@ export default defineBackground({
       }
       const save = (patch: Partial<Job>) => {
         job = { ...job, ...patch, updated: Date.now() }
-        return chrome.storage.session.set({ job })
+        return saveJob(job)
       }
       // Regular activity keeps Chrome from stopping this worker, and tells the popup it is alive.
       const heartbeat = setInterval(() => save({}), 10_000)

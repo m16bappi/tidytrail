@@ -1,5 +1,5 @@
-import { $ } from '@/lib/dom'
-import { settings } from '@/entrypoints/popup/settings'
+import { settings } from '@/lib/preferences'
+import { $, openSettingsPage } from '@/lib/ui'
 
 type Screen = 'home' | 'schedule' | 'preview' | 'confirm' | 'working' | 'done' | 'empty' | 'problem'
 type Tab = 'custom' | 'saved'
@@ -9,8 +9,8 @@ export function show(id: Screen) {
   $(id).querySelector<HTMLElement>('h1[tabindex]')?.focus({ preventScroll: true })
 }
 
-export function openSettings(hash: '#settings' | '#profiles' | '#runs') {
-  chrome.tabs.create({ url: chrome.runtime.getURL(`options.html${hash}`) })
+export function openSettings(hash: Parameters<typeof openSettingsPage>[0]) {
+  openSettingsPage(hash)
   window.close()
 }
 

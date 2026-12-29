@@ -1,14 +1,12 @@
 // Progress of a clean, and what it did.
-import { $, el } from '@/lib/dom'
-import { ExtrasName, extrasName } from '@/lib/extras'
-import { plural } from '@/lib/profiles'
+import { clearJob, onJobChange } from '@/lib/storage'
+import { extrasName, ExtrasName, plural } from '@/lib/text'
 import type { Job } from '@/lib/types'
-import { openTab, show } from '@/entrypoints/popup/screens'
+import { $, el, showFileButton } from '@/lib/ui'
+import { openTab, show } from '@/entrypoints/popup/navigation'
 
 const STALE = 45_000 // the background script saves the job at least every 10 seconds
 const progress = $('progress', HTMLProgressElement)
-
-export const savedJob = async () => (await chrome.storage.session.get<{ job?: Job }>('job')).job
 
 function problem(title: string, text: string) {
   $('problem-title').textContent = title
@@ -87,30 +85,17 @@ export function drawJob(job?: Job) {
   if (job.left) facts.push(fact(`${plural(job.left)} left alone`, 'Unticked in the preview'))
   const { file } = job
   if (file) {
-    facts.push(
-      fact(
-        'Backup saved',
-        file.name,
-        el('button', {
-          type: 'button',
-          className: 'link',
-          textContent: 'Show file',
-          onclick: () => chrome.downloads.show(file.id),
-        }),
-      ),
-    )
+    facts.push(fact('Backup saved', file.name, showFileButton(file)))
   }
   $('facts').replaceChildren(...facts)
   show('done')
 }
 
-chrome.storage.session.onChanged.addListener((changes) => {
-  drawJob(changes.job?.newValue as Job | undefined)
-})
+onJobChange(drawJob)
 
 for (const button of document.querySelectorAll<HTMLElement>('[data-home]')) {
   button.onclick = async () => {
-    await chrome.storage.session.remove('job') // the result has been seen
+    await clearJob() // the result has been seen
     show('home')
     openTab('custom')
   }

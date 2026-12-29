@@ -2,7 +2,7 @@
 import { backupName, toBackup } from '@/lib/backup'
 import { clearExtras } from '@/lib/extras'
 import { deleteVisits } from '@/lib/history'
-import { getSettings } from '@/lib/settings'
+import { getSettings } from '@/lib/storage'
 import type { BackupFile, CreateFileMessage, Extras, ExtrasRequest, Visit } from '@/lib/types'
 
 interface CleanOptions {

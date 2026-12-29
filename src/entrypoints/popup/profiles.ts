@@ -1,15 +1,14 @@
 // The Saved profiles tab.
-import { $, el } from '@/lib/dom'
-import { ExtrasName, extrasName, shortExtras } from '@/lib/extras'
-import { describeProfile, plural } from '@/lib/profiles'
+import { settings } from '@/lib/preferences'
 import { describeMoment, describeSchedule } from '@/lib/schedule'
-import type { Profile, Run } from '@/lib/types'
-import { formOf } from '@/entrypoints/popup/choices'
+import { getRuns } from '@/lib/storage'
+import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
+import type { Extras, Profile } from '@/lib/types'
+import { $, el } from '@/lib/ui'
+import { formOf, search, startSearch } from '@/entrypoints/popup/choices'
 import { openProfile } from '@/entrypoints/popup/preview'
-import { openSchedule } from '@/entrypoints/popup/schedule'
-import { backToTabs, onTabOpen, openSettings, openTab } from '@/entrypoints/popup/screens'
-import { search, startSearch } from '@/entrypoints/popup/search'
-import { settings } from '@/entrypoints/popup/settings'
+import { openSchedule } from '@/entrypoints/popup/automation'
+import { backToTabs, onTabOpen, openSettings, openTab } from '@/entrypoints/popup/navigation'
 
 const icon = (d: string, color = '') =>
   `<svg class="size-4.5 flex-none fill-none stroke-current stroke-[1.8] ${color}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 20 20">${d}</svg>`
@@ -19,6 +18,9 @@ const CHEVRON = icon('<path d="M8 4l6 6-6 6"/>', 'text-muted')
 const CARD_BUTTON_CLASS =
   'flex w-full items-center gap-2.5 text-left focus-visible:rounded-xl focus-visible:-outline-offset-3'
 const fromHtml = (html: string) => document.createRange().createContextualFragment(html) // only for the icons above
+
+/** For a line that already holds a count, so both together become "more". */
+const briefExtras = (extras: Extras) => (extras.cache && extras.siteData ? 'more' : shortExtras(extras))
 
 async function drawCards(note?: string) {
   drawSavedNote(note)
@@ -86,14 +88,12 @@ async function drawCards(note?: string) {
   for (const [p, count] of counts) {
     const found = await search(formOf(p), id)
     if (!found) return
-    count.textContent =
-      plural(found.toClear) + (extrasName(p) ? `\n+ ${p.cache && p.siteData ? 'more' : shortExtras(p)}` : '')
+    count.textContent = plural(found.toClear) + (extrasName(p) ? `\n+ ${briefExtras(p)}` : '')
   }
 }
 
 async function drawSavedNote(note?: string) {
-  const { runs = [] } = await chrome.storage.local.get<{ runs?: Run[] }>('runs')
-  const [last] = runs
+  const [last] = await getRuns()
   if (note || !last) {
     $('saved-note').replaceChildren(
       el('span', {
@@ -105,7 +105,7 @@ async function drawSavedNote(note?: string) {
   }
   const title = {
     done: last.deleted
-      ? `${plural(last.deleted)}${last.cache || last.siteData ? ` + ${last.cache && last.siteData ? 'more' : shortExtras(last)}` : ''} cleared automatically`
+      ? `${plural(last.deleted)}${extrasName(last) ? ` + ${briefExtras(last)}` : ''} cleared automatically`
       : `${ExtrasName(last)} cleared`,
     empty: 'Nothing to clear at the last run',
     'no-backup': 'Last run skipped: no backup saved',

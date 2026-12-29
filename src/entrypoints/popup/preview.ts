@@ -1,15 +1,14 @@
 // What a clean would delete, before it starts.
-import { $, buttonById, el, inputById } from '@/lib/dom'
-import { extrasName, shortExtras } from '@/lib/extras'
 import { rangeBounds } from '@/lib/match'
-import { plural } from '@/lib/profiles'
+import { settings } from '@/lib/preferences'
+import { getJob } from '@/lib/storage'
+import { extrasName, plural, shortExtras } from '@/lib/text'
 import type { CleanMessage, FoundVisit, Profile } from '@/lib/types'
-import { about, describeRange, formOf } from '@/entrypoints/popup/choices'
+import { $, buttonById, el, inputById } from '@/lib/ui'
+import { about, describeRange, formOf, search } from '@/entrypoints/popup/choices'
 import type { Choices, Selection } from '@/entrypoints/popup/choices'
-import { drawJob, savedJob } from '@/entrypoints/popup/result'
-import { backToTabs, show } from '@/entrypoints/popup/screens'
-import { search } from '@/entrypoints/popup/search'
-import { settings } from '@/entrypoints/popup/settings'
+import { drawJob } from '@/entrypoints/popup/progress'
+import { backToTabs, show } from '@/entrypoints/popup/navigation'
 
 const PAGE = 200
 
@@ -193,7 +192,7 @@ async function start(button: HTMLButtonElement) {
   }
   await chrome.runtime.sendMessage(message)
   button.disabled = false
-  drawJob(await savedJob())
+  drawJob(await getJob())
 }
 $('delete').onclick = () => start(buttonById('delete'))
 $('clear-extras').onclick = () => {
