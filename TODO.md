@@ -5,8 +5,8 @@
 - [x] Choose the name
 - [x] Create the project folder and Git repo
 - [x] Add README and .gitignore
-- [ ] Make the first commit
-- [ ] Create the GitHub repo and push
+- [x] Make the first commit
+- [x] Create the GitHub repo and push
 - [x] Add `manifest.json` (Manifest V3) with only the permissions needed
 - [x] Design the icon (16, 32, 48 and 128 px)
 - [x] Build the popup layout
