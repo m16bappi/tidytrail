@@ -6,7 +6,7 @@ Copy each part into the matching field of the developer dashboard.
 
 - **Category:** Privacy & Security
 - **Language:** English
-- **Images:** the files in `docs/assets`. The store icon is `public/icons/128.png`.
+- **Images:** the files in `docs/images`. The store icon is `public/icons/128.png`.
 
 ### Description
 

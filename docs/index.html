@@ -8,10 +8,11 @@
       content="A Chrome extension that previews and backs up your browsing history before clearing it."
     />
     <title>TidyTrail: Safe History Cleaner</title>
+    <link rel="icon" href="assets/icon.svg" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body class="home">
-    <header class="hero">
+    <main>
       <div>
         <div class="brand">
           <svg aria-hidden="true" viewBox="0 0 28 28" fill="none">
@@ -31,8 +32,13 @@
           TidyTrail
         </div>
         <h1>See your history before you clear it</h1>
-        <p>TidyTrail is a Chrome extension that shows what will be deleted, saves a backup, then cleans.</p>
+        <p class="lead">A Chrome extension that shows what will be deleted, saves a backup, then cleans.</p>
         <a class="button" href="https://github.com/m16bappi/tidytrail">View the code on GitHub</a>
+        <ul>
+          <li>Clear by website, word or time</li>
+          <li>Keep the sites you choose</li>
+          <li>Run it on a schedule</li>
+        </ul>
       </div>
       <img
         src="assets/popup.png"
@@ -40,30 +46,10 @@
         height="1200"
         alt="The TidyTrail popup, with choices for which websites, what time and what kind of data to clear"
       />
-    </header>
-    <main class="features">
-      <section>
-        <h2>Clear only what you choose</h2>
-        <p>Pick websites, a word or a time. Clear history, cached files, and cookies with other site data.</p>
-      </section>
-      <section>
-        <h2>Check the list first</h2>
-        <p>Every matching visit is listed. Untick the ones you want to keep.</p>
-      </section>
-      <section>
-        <h2>Protect your sites</h2>
-        <p>Visits to sites on your keep list are never deleted, even on a schedule.</p>
-      </section>
-      <section>
-        <h2>Let it run by itself</h2>
-        <p>Clean every hour, every day, on chosen days, or when Chrome opens.</p>
-      </section>
     </main>
     <footer>
-      <p>
-        Everything stays on your device. No account, ads or analytics.
-        <a href="privacy.html">Read the privacy policy</a>
-      </p>
+      Everything stays on your device.
+      <a href="privacy.html">Privacy policy</a>
     </footer>
   </body>
 </html>
