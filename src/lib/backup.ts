@@ -1,5 +1,5 @@
 // Turns visits into a file. No Chrome APIs here.
-import { isoDay } from '@/lib/text'
+import { isoDay } from '@/lib/dates'
 import type { BackupFormat, Visit } from '@/types'
 
 function csvCell(value: string) {

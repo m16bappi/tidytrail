@@ -140,7 +140,16 @@ body {
     @apply text-[13px] font-semibold;
   }
   .check {
-    @apply flex min-h-11 items-center gap-3 font-medium;
+    @apply flex min-h-11 items-center gap-3 font-medium has-disabled:cursor-not-allowed has-disabled:text-muted;
+  }
+
+  /* A label above its field */
+  .field-group {
+    @apply flex flex-col gap-1.5 text-[14px] font-semibold;
+  }
+  /* A row that says what to remove */
+  .choice {
+    @apply flex min-h-8.75 items-center gap-3 border-line not-first:border-t has-disabled:cursor-not-allowed has-disabled:text-muted;
   }
 
   .day-toggle {
@@ -179,6 +188,13 @@ body {
 
   .screen {
     @apply flex h-150 flex-col p-4;
+  }
+  .screen-body {
+    @apply flex flex-1 flex-col justify-center gap-5;
+  }
+  /* The text under a screen's title */
+  .lead {
+    @apply mt-1.5 text-lg wrap-anywhere text-muted;
   }
   .icon-btn {
     @apply grid size-11 place-items-center text-muted;

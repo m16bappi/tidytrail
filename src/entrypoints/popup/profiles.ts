@@ -1,14 +1,15 @@
 // The Saved profiles tab.
 import { $, el } from '@/lib/ui'
+import type { Profile } from '@/types'
 import { getRuns } from '@/lib/storage'
+import { describeMoment } from '@/lib/dates'
 import { settings } from '@/lib/preferences'
-import type { Extras, Profile } from '@/types'
+import { describeSchedule } from '@/lib/schedule'
 import { openProfile } from '@/entrypoints/popup/preview'
 import { openSchedule } from '@/entrypoints/popup/automation'
-import { describeMoment, describeSchedule } from '@/lib/schedule'
 import { formOf, search, startSearch } from '@/entrypoints/popup/choices'
-import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
 import { backToTabs, onTabOpen, openSettings, openTab } from '@/entrypoints/popup/navigation'
+import { briefExtras, describeProfile, extrasName, extrasTitle, onlyExtras, plural } from '@/lib/text'
 
 const icon = (d: string, color = '') =>
   `<svg class="size-4.5 flex-none fill-none stroke-current stroke-[1.8] ${color}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 20 20">${d}</svg>`
@@ -19,9 +20,6 @@ const CARD_BUTTON_CLASS =
   'flex w-full items-center gap-2.5 text-left focus-visible:rounded-xl focus-visible:-outline-offset-3'
 const fromHtml = (html: string) => document.createRange().createContextualFragment(html) // only for the icons above
 
-/** For a line that already holds a count, so both together become "more". */
-const briefExtras = (extras: Extras) => (extras.cache && extras.siteData ? 'more' : shortExtras(extras))
-
 async function drawCards(note?: string) {
   drawSavedNote(note)
   const counts = new Map<Profile, HTMLElement>()
@@ -29,11 +27,7 @@ async function drawCards(note?: string) {
     ...settings.profiles.map((p) => {
       const count = el('span', {
         className: 'text-right text-sm font-semibold whitespace-pre text-clear',
-        textContent: p.history
-          ? '…'
-          : p.cache && p.siteData
-            ? 'Cache,\ncookies'
-            : `${p.cache ? 'Cache' : 'Cookies'} only`,
+        textContent: p.history ? '…' : onlyExtras(p),
       })
       if (p.history) counts.set(p, count)
       const text = el(
@@ -106,7 +100,7 @@ async function drawSavedNote(note?: string) {
   const title = {
     done: last.deleted
       ? `${plural(last.deleted)}${extrasName(last) ? ` + ${briefExtras(last)}` : ''} cleared automatically`
-      : `${ExtrasName(last)} cleared`,
+      : `${extrasTitle(last)} cleared`,
     empty: 'Nothing to clear at the last run',
     'no-backup': 'Last run skipped: no backup saved',
     failed: 'Something went wrong at the last run',

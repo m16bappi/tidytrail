@@ -1,11 +1,12 @@
 // The list of saved profiles.
 import { $, el } from '@/lib/ui'
 import type { Schedule } from '@/types'
-import { settings } from '@/lib/preferences'
+import { describeMoment } from '@/lib/dates'
 import { describeProfile } from '@/lib/text'
+import { settings } from '@/lib/preferences'
 import { openEditor } from '@/entrypoints/options/editor'
+import { describeSchedule, nextRun } from '@/lib/schedule'
 import { getSettings, onSaved, updateProfiles } from '@/lib/storage'
-import { describeMoment, describeSchedule, nextRun } from '@/lib/schedule'
 
 function nextLabel(s: Schedule | null) {
   if (!s) return 'Only when you start it'

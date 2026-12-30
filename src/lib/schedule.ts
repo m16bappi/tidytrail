@@ -1,5 +1,6 @@
 // When a schedule runs. No Chrome APIs here, so it can be unit tested.
 import { RANGES } from '@/lib/match'
+import { clock, HOUR } from '@/lib/dates'
 import type { RangeId, Schedule } from '@/types'
 
 type Days = Pick<Schedule, 'freq' | 'days'>
@@ -48,13 +49,10 @@ export function longestGap(s: Days) {
 /** A longer range to suggest when visits between two runs would be missed, or null when none are. */
 export function betterRange(s: Days, range: RangeId) {
   const longer: RangeId[] = ['1h', '24h', '7d']
-  const hours = (r: RangeId) => RANGES[r].ms / 3600e3
+  const hours = (r: RangeId) => RANGES[r].ms / HOUR
   const gap = longestGap(s)
   return hours(range) >= gap ? null : (longer.find((r) => hours(r) >= gap) ?? null)
 }
-
-const clock = (time: string) =>
-  new Date(`2000-01-01T${time}`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** "Mon and Fri at 18:00" */
 export function describeSchedule(s: Schedule | null) {
@@ -69,16 +67,3 @@ export function describeSchedule(s: Schedule | null) {
 /** Shown wherever a schedule is set up. */
 export const scheduleWarning = (signsOut: boolean) =>
   `Scheduled cleans delete without asking you first.${signsOut ? " You'll be signed out each time." : ''}`
-
-/** "today at 18:00", "yesterday at 09:15", "Fri 25 Dec at 18:00" */
-export function describeMoment(ms: number, now = Date.now()) {
-  const d = new Date(ms)
-  const day = (offset: number) => {
-    const x = new Date(now)
-    x.setDate(x.getDate() + offset)
-    return x.toDateString()
-  }
-  const name = { [day(-1)]: 'yesterday', [day(0)]: 'today', [day(1)]: 'tomorrow' }[d.toDateString()]
-  const date = name ?? d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
-  return `${date} at ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
-}

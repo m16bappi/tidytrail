@@ -146,23 +146,17 @@
           </div>
         </div>
         <div class="rounded-lg bg-surface px-3.5 py-1" id="remove" role="group" aria-label="What to remove">
-          <label
-            class="flex min-h-8.75 items-center gap-3 border-line not-first:border-t has-disabled:cursor-not-allowed has-disabled:text-muted"
-          >
+          <label class="choice">
             <input class="accent-clear" type="checkbox" id="history" checked />
             <strong>History</strong>
             <span class="ml-auto min-w-0 truncate text-[13px] font-semibold" id="counts" role="status"></span>
           </label>
-          <label
-            class="flex min-h-8.75 items-center gap-3 border-line not-first:border-t has-disabled:cursor-not-allowed has-disabled:text-muted"
-          >
+          <label class="choice">
             <input class="accent-clear" type="checkbox" id="cache" checked />
             <strong>Cached files</strong>
             <span class="ml-auto min-w-0 truncate text-[13px] text-muted" id="cache-note"></span>
           </label>
-          <label
-            class="flex min-h-8.75 items-center gap-3 border-line not-first:border-t has-disabled:cursor-not-allowed has-disabled:text-muted"
-          >
+          <label class="choice">
             <input class="accent-clear" type="checkbox" id="siteData" />
             <strong>Cookies, site data</strong>
             <span class="ml-auto min-w-0 truncate text-[13px] text-muted" id="siteData-note"></span>
@@ -361,7 +355,7 @@
         Confirm
       </div>
       <h1 class="mt-1 text-[26px]/7.5" id="confirm-title" tabindex="-1"></h1>
-      <p class="mt-1.5 mb-4 text-lg wrap-anywhere text-muted" id="confirm-about"></p>
+      <p class="lead mb-4" id="confirm-about"></p>
       <div
         class="facts min-h-0 flex-1 overflow-y-auto *:py-2.5 [&_span]:block [&_span]:leading-4.5"
         tabindex="0"
@@ -424,10 +418,10 @@
     </main>
 
     <main class="screen justify-between" id="working" hidden>
-      <div class="flex flex-1 flex-col justify-center gap-5">
+      <div class="screen-body">
         <div>
           <h1 class="text-[28px]/8" id="working-title" tabindex="-1"></h1>
-          <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="working-about" role="status"></p>
+          <p class="lead" id="working-about" role="status"></p>
         </div>
         <progress
           class="h-3 w-full overflow-hidden rounded-[6px] bg-surface accent-keep [&::-webkit-progress-bar]:bg-surface [&::-webkit-progress-value]:rounded-[6px] [&::-webkit-progress-value]:bg-keep"
@@ -476,14 +470,14 @@
       </div>
       <div>
         <h1 class="text-[28px]/8" id="done-title" tabindex="-1"></h1>
-        <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="done-about"></p>
+        <p class="lead" id="done-about"></p>
       </div>
       <div class="facts" id="facts"></div>
       <button type="button" class="btn btn-primary" data-home>Clear something else</button>
     </main>
 
     <main class="screen justify-between" id="empty" hidden>
-      <div class="flex flex-1 flex-col justify-center gap-5">
+      <div class="screen-body">
         <svg class="w-full" aria-hidden="true" viewBox="0 0 348 120" fill="none">
           <path
             d="M6 96C70 30 120 40 174 66s110 24 168-36"
@@ -497,7 +491,7 @@
         </svg>
         <div>
           <h1 class="text-[28px]/8" id="empty-title" tabindex="-1">No visits to clear</h1>
-          <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="empty-about"></p>
+          <p class="lead" id="empty-about"></p>
         </div>
       </div>
       <div class="flex flex-col gap-2">
@@ -507,10 +501,10 @@
     </main>
 
     <main class="screen justify-between" id="problem" hidden>
-      <div class="flex flex-1 flex-col justify-center gap-5">
+      <div class="screen-body">
         <div>
           <h1 class="text-[28px]/8" id="problem-title" tabindex="-1"></h1>
-          <p class="mt-1.5 text-lg wrap-anywhere text-muted" id="problem-about"></p>
+          <p class="lead" id="problem-about"></p>
         </div>
       </div>
       <button type="button" class="btn btn-primary" data-home>Back to start</button>

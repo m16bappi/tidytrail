@@ -136,7 +136,7 @@
                   JSON
                 </label>
               </div>
-              <label class="mt-2 flex max-w-75 flex-col gap-1.5 text-[14px] font-semibold" for="keep-backups">
+              <label class="field-group mt-2 max-w-75" for="keep-backups">
                 Scheduled backups to keep
                 <select class="field font-normal" id="keep-backups">
                   <option value="10">The last 10 of each profile</option>
@@ -174,7 +174,7 @@
     >
       <form class="flex flex-col gap-4" method="dialog" id="editor-form" novalidate>
         <h2 class="text-[24px]/7.5" id="editor-title"></h2>
-        <label class="flex flex-col gap-1.5 text-[14px] font-semibold">
+        <label class="field-group">
           Name
           <input
             class="field font-normal"
@@ -185,7 +185,7 @@
           />
         </label>
         <div class="grid grid-cols-[1fr_1fr] gap-3">
-          <label class="flex flex-col gap-1.5 text-[14px] font-semibold">
+          <label class="field-group">
             What to clear
             <select class="field font-normal" id="p-scope">
               <option value="all">Everything</option>
@@ -193,7 +193,7 @@
               <option value="keyword">Keyword</option>
             </select>
           </label>
-          <label class="flex flex-col gap-1.5 text-[14px] font-semibold">
+          <label class="field-group">
             Visited in
             <select class="field font-normal" id="p-range">
               <option value="15m">The last 15 minutes</option>
@@ -205,7 +205,7 @@
             </select>
           </label>
         </div>
-        <label class="flex flex-col gap-1.5 text-[14px] font-semibold" id="p-term-row">
+        <label class="field-group" id="p-term-row">
           <span id="p-term-label"></span>
           <input class="field font-normal" id="p-term" autocomplete="off" spellcheck="false" />
         </label>
@@ -215,22 +215,22 @@
           role="group"
           aria-label="What to remove"
         >
-          <label class="check min-h-10 has-disabled:cursor-not-allowed has-disabled:text-muted">
+          <label class="check min-h-10">
             <input type="checkbox" id="p-history" />
             History
           </label>
-          <label class="check min-h-10 has-disabled:cursor-not-allowed has-disabled:text-muted">
+          <label class="check min-h-10">
             <input type="checkbox" id="p-cache" />
             Cached files
           </label>
-          <label class="check min-h-10 has-disabled:cursor-not-allowed has-disabled:text-muted">
+          <label class="check min-h-10">
             <input type="checkbox" id="p-siteData" />
             Cookies and site data
           </label>
         </div>
         <p class="text-sm text-muted empty:hidden" id="p-remove-note"></p>
         <div class="flex flex-col gap-3 border-t border-line pt-4" id="p-schedule">
-          <label class="flex flex-col gap-1.5 text-[14px] font-semibold">
+          <label class="field-group">
             Schedule
             <select class="field font-normal" id="p-freq">
               <option value="none">No schedule</option>

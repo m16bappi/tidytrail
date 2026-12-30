@@ -54,7 +54,8 @@ src/
   types.ts            Shapes shared by all parts: profiles, schedules, cleans, messages
   lib/                Logic used by more than one part
     storage.ts        Settings, saved profiles, the log of runs, and the clean in progress
-    text.ts           Wording and date formats
+    text.ts           Wording
+    dates.ts          Reading and showing dates and times
     ui.ts             Page elements and buttons, and opening the settings page
     preferences.ts    The settings an open page works with
     plan.ts           What a clean will delete, for both the popup and the scheduler

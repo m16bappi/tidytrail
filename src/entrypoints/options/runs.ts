@@ -1,9 +1,9 @@
 // The table of recent scheduled cleans.
 import type { Run } from '@/types'
-import { describeMoment } from '@/lib/schedule'
+import { describeMoment } from '@/lib/dates'
 import { getRuns, onSaved } from '@/lib/storage'
 import { $, el, showFileButton } from '@/lib/ui'
-import { describeResult, capital } from '@/lib/text'
+import { capital, describeResult } from '@/lib/text'
 
 const SHORT = 10
 const NO_BACKUP: Partial<Record<Run['result'], string>> = {

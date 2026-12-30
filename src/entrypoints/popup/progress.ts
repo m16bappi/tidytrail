@@ -2,7 +2,7 @@
 import type { Job } from '@/types'
 import { $, el, showFileButton } from '@/lib/ui'
 import { clearJob, onJobChange } from '@/lib/storage'
-import { extrasName, ExtrasName, plural } from '@/lib/text'
+import { extrasName, extrasTitle, plural } from '@/lib/text'
 import { openTab, show } from '@/entrypoints/popup/navigation'
 
 const STALE = 45_000 // the background script saves the job at least every 10 seconds
@@ -20,7 +20,7 @@ export function drawJob(job?: Job) {
   const active = phase === 'backup' || phase === 'deleting' || phase === 'extras'
   if (active && Date.now() - job.updated > STALE) {
     if (phase === 'extras')
-      return problem('Cleaning was interrupted', `${ExtrasName(job)} may not be cleared. Try again.`)
+      return problem('Cleaning was interrupted', `${extrasTitle(job)} may not be cleared. Try again.`)
     return problem(
       'Cleaning was interrupted',
       `${plural(job.deleted)} of ${job.total.toLocaleString()} were deleted before it stopped. Search again to clear the rest.`,
@@ -56,7 +56,7 @@ export function drawJob(job?: Job) {
   $('done-title').textContent = job.history
     ? `${plural(job.deleted)} deleted`
     : extrasName(job)
-      ? `${ExtrasName(job)} cleared`
+      ? `${extrasTitle(job)} cleared`
       : 'Nothing was cleared'
   $('done-about').textContent = job.about
   const fact = (title: string, text: string, button?: HTMLElement) =>
@@ -69,7 +69,7 @@ export function drawJob(job?: Job) {
   const facts: HTMLElement[] = []
   if (extrasName(job)) {
     const title = job.history
-      ? `${ExtrasName(job)} cleared`
+      ? `${extrasTitle(job)} cleared`
       : job.siteData
         ? 'Sign in again where you need to'
         : 'You are still signed in'

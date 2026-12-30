@@ -1,4 +1,5 @@
 // What to clear: reading the choices, describing them, and finding the visits.
+import { shortDay } from '@/lib/dates'
 import { queryName } from '@/lib/text'
 import { settings } from '@/lib/preferences'
 import { pickRadio, radios } from '@/lib/ui'
@@ -12,8 +13,7 @@ export const formOf = (p: Profile) => targetOf(p, settings.keepList)
 
 export const describeRange = (r: Target) => {
   if (r.range !== 'dates') return RANGES[r.range].label
-  const day = (ymd = '') => new Date(`${ymd}T00:00`).toLocaleDateString()
-  return r.from === r.to ? day(r.from) : `${day(r.from)} to ${day(r.to)}`
+  return r.from === r.to ? shortDay(r.from) : `${shortDay(r.from)} to ${shortDay(r.to)}`
 }
 
 /** "youtube.com, last 7 days" */

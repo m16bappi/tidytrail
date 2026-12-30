@@ -6,8 +6,8 @@ import { $, drawDays, inputById, radios } from '@/lib/ui'
 import { openProfile } from '@/entrypoints/popup/preview'
 import type { Profile, RangeId, Schedule } from '@/types'
 import { openTab, show } from '@/entrypoints/popup/navigation'
+import { countWithExtras, describeProfile, extrasTitle } from '@/lib/text'
 import { formOf, pick, picked, search, startSearch } from '@/entrypoints/popup/choices'
-import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
 import { betterRange, describeSchedule, hasTime, newSchedule, scheduleWarning } from '@/lib/schedule'
 
 const time = inputById('time')
@@ -58,14 +58,12 @@ async function drawSchedule() {
     }
     return
   }
-  $('hint-title').textContent = profile.history ? 'Counting visits…' : `${ExtrasName(profile)} would be cleared`
+  $('hint-title').textContent = profile.history ? 'Counting visits…' : `${extrasTitle(profile)} would be cleared`
   $('hint-text').textContent = 'Your keep list stays protected'
   $('hint-go').textContent = profile.history ? 'See them' : 'Details'
   $('hint-go').onclick = () => openProfile(changed, backToSchedule)
   const found = await search(formOf(changed))
-  if (found && profile.history)
-    $('hint-title').textContent =
-      `${plural(found.toClear)}${!extrasName(profile) ? '' : profile.cache && profile.siteData ? ', cookies and cache' : ` and ${shortExtras(profile)}`} would go now`
+  if (found && profile.history) $('hint-title').textContent = `${countWithExtras(found.toClear, profile)} would go now`
 }
 
 for (const input of radios('freq')) {

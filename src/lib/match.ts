@@ -1,4 +1,5 @@
 // Pure rules for deciding which visits match. No Chrome APIs here, so it can be unit tested.
+import { HOUR, parseDay } from '@/lib/dates'
 import type { Bounds, FormRange, KeptSite, Query, RangeId } from '@/types'
 
 const stripWww = (host: string) => host.replace(/^www\./, '')
@@ -93,7 +94,6 @@ export function matchesQuery(item: { url: string; title?: string }, query: Query
   return false
 }
 
-const HOUR = 3600e3
 export const RANGES: Record<RangeId, { ms: number; label: string }> = {
   '15m': { ms: HOUR / 4, label: 'the last 15 minutes' },
   '1h': { ms: HOUR, label: 'the last hour' },
@@ -112,18 +112,13 @@ function monthBefore(now: number) {
   return d.getTime()
 }
 
-const localDay = (ymd = '') => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd)
-  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null
-}
-
 /** Returns null when the dates are not usable. */
 export function rangeBounds(range: RangeId, now: number): Bounds
 export function rangeBounds(range: FormRange, now: number, from?: string, to?: string): Bounds | null
 export function rangeBounds(range: FormRange, now: number, from?: string, to?: string): Bounds | null {
   if (range === 'dates') {
-    const a = localDay(from)
-    const b = localDay(to)
+    const a = parseDay(from)
+    const b = parseDay(to)
     if (!a || !b || a > b) return null
     b.setDate(b.getDate() + 1) // the whole last day; setDate copes with clock changes
     return { start: a.getTime(), end: Math.min(b.getTime(), now) }

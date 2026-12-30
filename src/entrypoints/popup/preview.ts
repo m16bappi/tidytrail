@@ -3,11 +3,12 @@ import { getJob } from '@/lib/storage'
 import { planClean } from '@/lib/plan'
 import { rangeBounds } from '@/lib/match'
 import { settings } from '@/lib/preferences'
+import { dayName, listTime } from '@/lib/dates'
 import { $, buttonById, el, inputById } from '@/lib/ui'
 import type { Selection } from '@/entrypoints/popup/choices'
 import { drawJob, problem } from '@/entrypoints/popup/progress'
 import { backToTabs, show } from '@/entrypoints/popup/navigation'
-import { extrasName, plural, queryName, shortExtras } from '@/lib/text'
+import { deleteLabel, extrasName, plural, queryName } from '@/lib/text'
 import type { CleanMessage, FoundVisit, Profile, Target } from '@/types'
 import { about, describeRange, formOf, search } from '@/entrypoints/popup/choices'
 
@@ -125,14 +126,13 @@ function addRows(start: number) {
       else unticked.add(v)
       drawSelection()
     }
-    const time = new Date(v.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     nodes.push(
       el(
         'label',
         { className: ROW_CLASS },
         box,
         text,
-        el('span', { className: 'text-[12px] text-muted', textContent: time }),
+        el('span', { className: 'text-[12px] text-muted', textContent: listTime(v.time) }),
       ),
     )
   }
@@ -157,13 +157,7 @@ function drawSelection() {
   const n = current.found.toClear - unticked.size
   $('preview-title').textContent =
     n === 0 ? 'Nothing selected' : n === 1 ? 'Delete this visit?' : `Delete these ${plural(n)}?`
-  $('delete').textContent = !extrasName(current)
-    ? `Delete ${plural(n)}`
-    : current.cache && current.siteData
-      ? n
-        ? 'Delete and clear all'
-        : 'Clear the rest'
-      : `${n ? 'Delete and clear' : 'Clear only'} ${shortExtras(current)}`
+  $('delete').textContent = deleteLabel(n, current)
   buttonById('delete').disabled = n === 0 && !extrasName(current)
   $('toggle-all').textContent = unticked.size ? 'Tick all' : 'Untick all'
 }
@@ -212,17 +206,3 @@ $('search-ever').onclick = async () => {
 }
 
 for (const button of document.querySelectorAll<HTMLElement>('[data-back]')) button.onclick = () => goBack()
-
-const dayName = (time: number) => {
-  const day = new Date(time).toDateString()
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
-  if (day === new Date().toDateString()) return 'Today'
-  if (day === yesterday.toDateString()) return 'Yesterday'
-  return new Date(time).toLocaleDateString(undefined, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}

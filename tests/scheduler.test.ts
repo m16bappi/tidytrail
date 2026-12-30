@@ -1,4 +1,5 @@
 import { test } from 'bun:test'
+import { HOUR } from '@/lib/dates'
 import { fakeChrome } from './chrome'
 import assert from 'node:assert/strict'
 import { getRuns } from '@/lib/storage'
@@ -6,7 +7,6 @@ import { newSchedule } from '@/lib/schedule'
 import type { Profile, Schedule } from '@/types'
 import { runDue, runOnOpen } from '@/lib/scheduler'
 
-const HOUR = 3600e3
 const ago = (hours: number) => Date.now() - hours * HOUR
 const profile = (schedule: Partial<Schedule> = {}): Profile => ({
   id: 'p1',

@@ -1,14 +1,15 @@
 // The Custom tab: choose what to clear.
+import { isoDay } from '@/lib/dates'
 import type { Blocked } from '@/lib/extras'
 import { settings } from '@/lib/preferences'
 import { updateProfiles } from '@/lib/storage'
 import { $, buttonById, el, inputById } from '@/lib/ui'
 import { openPreview } from '@/entrypoints/popup/preview'
+import { extrasName, plural, queryName } from '@/lib/text'
 import { allowedExtras, blockedExtras } from '@/lib/extras'
 import type { Found, Profile, Query, Target } from '@/types'
 import type { Selection } from '@/entrypoints/popup/choices'
 import { parseHost, rangeBounds, readQuery } from '@/lib/match'
-import { extrasName, isoDay, plural, queryName } from '@/lib/text'
 import { picked, search, startSearch } from '@/entrypoints/popup/choices'
 import { backToTabs, onTabOpen, openTab } from '@/entrypoints/popup/navigation'
 
