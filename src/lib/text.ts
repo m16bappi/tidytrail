@@ -51,6 +51,15 @@ export function describeProfile(p: Profile) {
   return `${what}, ${RANGES[p.range].label.replace(/^the /, '')}${extra}`
 }
 
+/** Why a backup was not saved, from the error Chrome gave. */
+export function backupProblem(error: string) {
+  if (/USER_CANCELED|canceled by the user/i.test(error)) return 'The backup was cancelled before it was saved.'
+  if (error === 'FILE_NO_SPACE') return 'There is no room on the disk for the backup.'
+  if (error === 'FILE_ACCESS_DENIED') return "Chrome isn't allowed to save the backup in that folder."
+  if (/maximum allowed size/.test(error)) return 'This is too much history for one backup, so choose a shorter time.'
+  return `Chrome couldn't save the backup. (${error})`
+}
+
 /** "18 visits deleted, cached files cleared" */
 export function describeResult({ deleted, ...extras }: { deleted: number } & Partial<Extras>) {
   if (!extrasName(extras)) return `${plural(deleted)} deleted`

@@ -108,6 +108,7 @@ export interface Job extends JobInfo, Extras {
   deleted: number
   updated: number
   file?: BackupFile
+  /** Why the phase is 'no-backup' or 'failed'. */
   error?: string
 }
 

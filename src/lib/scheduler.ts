@@ -60,6 +60,7 @@ async function runProfile(profile: Scheduled, dueAt: number) {
     file: null,
     result: 'failed',
   }
+  let noBackup = ''
   try {
     const { keepList } = await getSettings()
     const bounds = { start: rangeBounds(profile.range, dueAt).start, end: Date.now() }
@@ -70,8 +71,10 @@ async function runProfile(profile: Scheduled, dueAt: number) {
     if (!visits.length && !extras) run.result = 'empty'
     else {
       const done = await clean({ visits, backup: profile.schedule.backup, extras, folder: 'TidyTrail' })
-      if (done.noBackup) run.result = 'no-backup'
-      else
+      if (done.noBackup !== undefined) {
+        run.result = 'no-backup'
+        noBackup = done.noBackup
+      } else
         Object.assign(run, {
           result: 'done',
           deleted: done.deleted,
@@ -88,7 +91,7 @@ async function runProfile(profile: Scheduled, dueAt: number) {
   }
   await addRun(run)
   if (run.file) await removeOldBackups(profile.id, run.file.id)
-  if (profile.schedule.notify && run.result !== 'empty') await notify(run)
+  if (profile.schedule.notify && run.result !== 'empty') await notify(run, noBackup)
 }
 
 async function removeOldBackups(profileId: string, newest: number) {
@@ -102,11 +105,11 @@ async function removeOldBackups(profileId: string, newest: number) {
   await saveBackupIds(profileId, ids.slice(0, keep))
 }
 
-async function notify(run: Run) {
+async function notify(run: Run, noBackup: string) {
   const message = {
     empty: 'Nothing to clear.',
     done: `${describeResult(run)}${run.kept ? `, ${run.kept.toLocaleString()} kept` : ''}.`,
-    'no-backup': "Nothing was cleared, because the backup couldn't be saved.",
+    'no-backup': `Nothing was cleared. ${noBackup}`,
     failed: 'Something went wrong. TidyTrail will try again at the next run.',
   }[run.result]
   await chrome.notifications

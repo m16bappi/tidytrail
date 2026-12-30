@@ -29,7 +29,14 @@ export function fakeChrome(pages: Page[] = [], settings: Partial<Settings> = {})
     backups: [] as string[],
     alarm: null as number | null,
     downloadsFail: false,
-    downloads: [] as { id: number; filename: string; byExtensionId: string; exists: boolean; state: string }[],
+    downloads: [] as {
+      id: number
+      filename: string
+      byExtensionId: string
+      exists: boolean
+      state: string
+      error?: string
+    }[],
   }
   const remove = (gone: (visit: Page) => boolean) => {
     state.log.push('delete')
@@ -64,6 +71,7 @@ export function fakeChrome(pages: Page[] = [], settings: Partial<Settings> = {})
           byExtensionId: 'tidytrail',
           exists: !failed,
           state: failed ? 'interrupted' : 'complete',
+          error: failed ? 'FILE_NO_SPACE' : undefined,
         })
         return id
       },

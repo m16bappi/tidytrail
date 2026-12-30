@@ -64,6 +64,7 @@ test('a failed backup skips the clean and says so', async () => {
   await runDue()
   assert.deepEqual(state.visits, pages)
   assert.equal((await getRuns())[0].result, 'no-backup')
+  assert.equal(state.log.at(-1), 'notify: Nothing was cleared. There is no room on the disk for the backup.')
 })
 
 test('a paused schedule never runs and leaves no alarm', async () => {

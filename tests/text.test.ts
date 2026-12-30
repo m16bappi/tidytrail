@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { dayName, listTime, parseDay, shortDay } from '@/lib/dates'
-import { briefExtras, countWithExtras, deleteLabel, onlyExtras, queryName } from '@/lib/text'
+import { backupProblem, briefExtras, countWithExtras, deleteLabel, onlyExtras, queryName } from '@/lib/text'
 
 const none = { cache: false, siteData: false }
 const cache = { cache: true, siteData: false }
@@ -41,4 +41,11 @@ test('days are named from today, across a month end', () => {
   assert.match(listTime(new Date(2026, 1, 27, 9, 5).getTime()), /^09.05/)
   assert.equal(shortDay('2026-02-27'), new Date(2026, 1, 27).toLocaleDateString())
   assert.equal(parseDay('27/02/2026'), null)
+})
+
+test('a failed backup is explained, and an unknown reason is shown as it is', () => {
+  assert.match(backupProblem('USER_CANCELED'), /cancelled/)
+  assert.match(backupProblem('Download canceled by the user'), /cancelled/)
+  assert.match(backupProblem('FILE_ACCESS_DENIED'), /folder/)
+  assert.equal(backupProblem('SERVER_FAILED'), "Chrome couldn't save the backup. (SERVER_FAILED)")
 })

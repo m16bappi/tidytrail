@@ -1,5 +1,6 @@
 // One clean at a time: save the backup, delete the visits, then clear cached files and site data.
 import { clearExtras } from '@/lib/extras'
+import { backupProblem } from '@/lib/text'
 import { deleteVisits } from '@/lib/history'
 import { backupName, toBackup } from '@/lib/backup'
 import { getSettings, saveJob } from '@/lib/storage'
@@ -17,8 +18,8 @@ interface CleanOptions {
   onExtras?: (deleted: number) => unknown
 }
 
-/** noBackup means the backup failed and nothing was touched. */
-type CleanResult = { noBackup: true } | ({ noBackup: false; deleted: number; file: BackupFile | null } & Extras)
+/** noBackup says why the backup failed, and that nothing was touched. */
+type CleanResult = { noBackup: string } | ({ noBackup?: undefined; deleted: number; file: BackupFile | null } & Extras)
 
 let queue: Promise<unknown> = Promise.resolve()
 
@@ -40,8 +41,11 @@ export async function clean({
 }: CleanOptions): Promise<CleanResult> {
   let file: BackupFile | null = null
   if (backup && visits.length) {
-    file = await saveBackup(visits, folder)
-    if (!file) return { noBackup: true }
+    try {
+      file = await saveBackup(visits, folder)
+    } catch (error) {
+      return { noBackup: backupProblem(error instanceof Error ? error.message : String(error)) }
+    }
     await onBackup?.(file)
   }
   const { keepList } = await getSettings()
@@ -52,7 +56,7 @@ export async function clean({
     // The addresses just deleted from history are passed on, because they name the subdomains to clear.
     cleared = await clearExtras({ ...extras, keepList, urls: visits.map((v) => v.url) })
   }
-  return { noBackup: false, deleted, file, ...cleared }
+  return { deleted, file, ...cleared }
 }
 
 let running = false
@@ -99,8 +103,8 @@ export async function startJob({ visits, backup, extras, info }: CleanMessage) {
       onExtras: (deleted) => save({ phase: 'extras', deleted }),
     })
     await save(
-      done.noBackup
-        ? { phase: 'no-backup' }
+      done.noBackup !== undefined
+        ? { phase: 'no-backup', error: done.noBackup }
         : { phase: 'done', deleted: done.deleted, cache: done.cache, siteData: done.siteData },
     )
   })
@@ -109,8 +113,8 @@ export async function startJob({ visits, backup, extras, info }: CleanMessage) {
   return true
 }
 
-/** Resolves only once the file is fully on disk. Returns null if it was cancelled or failed. */
-async function saveBackup(visits: Visit[], folder?: string): Promise<BackupFile | null> {
+/** Resolves only once the file is fully on disk. Throws if it was cancelled or failed. */
+async function saveBackup(visits: Visit[], folder?: string): Promise<BackupFile> {
   const { backupFormat } = await getSettings()
   const { text, type } = toBackup(visits, backupFormat)
   try {
@@ -128,21 +132,20 @@ async function saveBackup(visits: Visit[], folder?: string): Promise<BackupFile 
     const options = folder ? { filename: `${folder}/${name}`, saveAs: false } : { filename: name }
     const id = await chrome.downloads.download({ url, ...options })
     const item = await downloadFinished(id)
-    return item && { id, name: item.filename.split(/[\\/]/).pop() ?? name }
-  } catch {
-    return null
+    return { id, name: item.filename.split(/[\\/]/).pop() ?? name }
   } finally {
     await chrome.offscreen.closeDocument().catch(() => {})
   }
 }
 
 function downloadFinished(id: number) {
-  return new Promise<chrome.downloads.DownloadItem | null>((resolve) => {
+  return new Promise<chrome.downloads.DownloadItem>((resolve, reject) => {
     const check = async () => {
       const [item] = await chrome.downloads.search({ id })
       if (item?.state === 'in_progress') return
       chrome.downloads.onChanged.removeListener(check)
-      resolve(item?.state === 'complete' ? item : null)
+      if (item?.state === 'complete') resolve(item)
+      else reject(new Error(item?.error ?? 'the download is gone'))
     }
     chrome.downloads.onChanged.addListener(check)
     check()

@@ -44,7 +44,7 @@ export function drawJob(job?: Job) {
   if (phase === 'no-backup') {
     return problem(
       'Nothing was deleted',
-      "The backup file wasn't saved, so TidyTrail stopped. Try again, or untick the backup in the preview.",
+      `${job.error ?? "The backup wasn't saved."} Try again, or untick the backup in the preview.`,
     )
   }
   if (phase === 'failed') {

@@ -66,7 +66,7 @@ export function openPreview(selection: Selection, back: () => void) {
     ? about(current)
     : current.range === 'ever'
       ? "You'll be signed out"
-      : 'You may be signed out. Older cookies stay.'
+      : 'You may be signed out. Older site data may go too.'
   $('list').replaceChildren()
   $('list').scrollTop = 0
   addRows(0)

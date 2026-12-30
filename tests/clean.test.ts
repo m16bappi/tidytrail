@@ -49,7 +49,7 @@ test('a site added to the keep list after the preview is not deleted', async () 
   const pages = [visit('https://a.com/', 1), visit('https://mail.kept.com/', 2)]
   const state = fakeChrome(pages, { keepList })
   const done = await clean({ visits: pages, backup: false, extras: null })
-  assert.equal(!done.noBackup && done.deleted, 1)
+  assert.equal(done.noBackup === undefined && done.deleted, 1)
   assert.deepEqual(state.visits, [pages[1]])
 })
 
@@ -58,7 +58,9 @@ test('nothing is deleted or cleared when the backup fails', async () => {
   const state = fakeChrome(pages)
   state.downloadsFail = true
   const extras = { query: { scope: 'all' as const }, since: 0, cache: true, siteData: true }
-  assert.deepEqual(await clean({ visits: pages, backup: true, extras }), { noBackup: true })
+  assert.deepEqual(await clean({ visits: pages, backup: true, extras }), {
+    noBackup: 'There is no room on the disk for the backup.',
+  })
   assert.deepEqual(state.visits, pages)
   assert.deepEqual(state.cleared, [])
 })
@@ -74,7 +76,7 @@ test('cookies stay when the site now shares a sign-in with a kept site', async (
   const state = fakeChrome([], { keepList: [{ host: 'mail.a.com', subdomains: true }] })
   const extras = { query: { scope: 'sites' as const, hosts: ['a.com'] }, since: 0, cache: true, siteData: true }
   const done = await clean({ visits: [], backup: false, extras })
-  assert.deepEqual(done, { noBackup: false, deleted: 0, file: null, cache: true, siteData: false })
+  assert.deepEqual(done, { deleted: 0, file: null, cache: true, siteData: false })
   assert.deepEqual(state.cleared[0].types, { cache: true })
   assert.ok(state.cleared[0].options.origins?.length)
 })
@@ -137,4 +139,26 @@ test('a clean that breaks is reported, and the next one can start', async () => 
   assert.equal(await startJob(message), true)
   await settled()
   assert.equal((await getJob())?.phase, 'done')
+})
+
+test('the popup is told why the backup failed', async () => {
+  const pages = [visit('https://a.com/', 1)]
+  const state = fakeChrome(pages)
+  state.downloadsFail = true
+  await startJob({ type: 'clean', visits: pages, backup: true, extras: null, info })
+  await settled()
+  const job = await getJob()
+  assert.deepEqual([job?.phase, job?.error], ['no-backup', 'There is no room on the disk for the backup.'])
+  assert.deepEqual(state.visits, pages)
+})
+
+test('a backup that Chrome refuses to start also stops the clean', async () => {
+  const pages = [visit('https://a.com/', 1)]
+  const state = fakeChrome(pages)
+  chrome.runtime.sendMessage = async () => {
+    throw new Error('Message exceeded maximum allowed size of 64MiB.')
+  }
+  const done = await clean({ visits: pages, backup: true, extras: null })
+  assert.match(done.noBackup ?? '', /too much history/)
+  assert.deepEqual(state.visits, pages)
 })
