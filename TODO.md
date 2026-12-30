@@ -35,6 +35,18 @@
 - [x] Dark mode
 - [x] Clear cached files, alone or with history, also on a schedule
 - [x] Clear cookies and site data, protecting sites that share a sign-in with a kept site
+- [x] Show a spinner while cleaning
+- [x] Say why a backup was not saved
+- [x] Clean very large histories without reaching Chrome's 64 MB message limit
+- [x] Explain that a short time range can also clear older site data
+
+## Version 1: code
+
+- [x] Move to WXT, Tailwind CSS and TypeScript
+- [x] Add ESLint, Prettier and import sorting
+- [x] Use the same rules for the preview and for scheduled cleans
+- [x] Split the popup and settings page scripts by part
+- [x] One command for all checks, also run on GitHub for every push
 
 ## Version 1: testing
 
@@ -45,7 +57,11 @@
 - [x] Works with a very large history
 - [x] Warn that synced devices may also lose the deleted history
 - [x] Try every option in everyday Chrome, including "This site" from the toolbar
+- [x] Test deletion, backups and schedules without a browser
+- [x] Test the popup and settings page in a real browser
+- [x] Two open settings tabs never drop a site from the keep list
 - [ ] Try schedules in everyday Chrome, including "When Chrome opens"
+- [ ] Try clicking a notification after a scheduled clean
 - [ ] Try clearing cached files and cookies in everyday Chrome
 
 ## Version 1: launch
