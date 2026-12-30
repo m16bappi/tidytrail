@@ -37,6 +37,7 @@ Built with [WXT](https://wxt.dev), [TypeScript](https://www.typescriptlang.org),
 - `bun run zip`: builds the file for the Chrome Web Store
 - `bun run check`: runs every check below and the build; GitHub runs it on each push
 - `bun run test`: runs the tests, with an in-memory Chrome from `tests/chrome.ts`
+- `bun run test:browser`: builds the extension and tests its pages in Chromium or Chrome for Testing; needs Bun 1.5
 - `bun run typecheck`: checks the types, which the build does not do
 - `bun run lint` and `bun run lint:fix`: check the code and the Tailwind classes
 - `bun run format`: formats everything with Prettier

@@ -8,6 +8,7 @@
     "build": "wxt build",
     "zip": "wxt zip",
     "test": "bun test",
+    "test:browser": "wxt build && bun test --timeout 30000 ./tests/browser.ts",
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test && bun run build",
     "typecheck": "tsc",
     "lint": "eslint .",
