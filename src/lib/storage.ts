@@ -1,5 +1,5 @@
 // What is saved. Everything stays in chrome.storage on this device.
-import type { Job, KeptSite, Profile, Run, Settings } from '@/types'
+import type { Due, Job, KeptSite, Profile, Run, Settings } from '@/types'
 
 const DEFAULTS: Settings = {
   keepList: [],
@@ -52,6 +52,25 @@ export async function getRuns() {
 
 export async function addRun(run: Run) {
   await chrome.storage.local.set({ runs: [run, ...(await getRuns())].slice(0, MAX_RUNS) })
+}
+
+export async function getDue() {
+  const { due = {} } = await chrome.storage.local.get<{ due?: Due }>('due')
+  return due
+}
+
+export const saveDue = (due: Due) => chrome.storage.local.set({ due })
+
+async function getAllBackupIds() {
+  const { backups = {} } = await chrome.storage.local.get<{ backups?: Record<string, number[]> }>('backups')
+  return backups
+}
+
+/** Chrome's download ids of a profile's scheduled backups, newest first. */
+export const getBackupIds = async (profileId: string) => (await getAllBackupIds())[profileId] ?? []
+
+export async function saveBackupIds(profileId: string, ids: number[]) {
+  await chrome.storage.local.set({ backups: { ...(await getAllBackupIds()), [profileId]: ids } })
 }
 
 /** The clean started from the popup, until its result has been seen or Chrome closes. */

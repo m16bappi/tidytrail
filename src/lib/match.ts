@@ -33,6 +33,21 @@ export function parseHosts(input: string) {
   return { hosts, invalid }
 }
 
+/** Turns typed text into a query. When it cannot, invalid is the first bad address, or '' if nothing was typed. */
+export function readQuery(
+  scope: Query['scope'],
+  text: string,
+): { query: Query; invalid?: undefined } | { query: null; invalid: string } {
+  if (scope === 'all') return { query: { scope } }
+  if (scope === 'keyword') {
+    const keyword = text.trim()
+    return keyword ? { query: { scope, keyword } } : { query: null, invalid: '' }
+  }
+  const { hosts, invalid } = parseHosts(text)
+  if (invalid.length || !hosts.length) return { query: null, invalid: invalid[0] ?? '' }
+  return { query: { scope, hosts } }
+}
+
 /** Host of a web page in history, without "www.". Null for chrome://, file:// and so on. */
 export function hostOf(url: string) {
   try {

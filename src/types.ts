@@ -122,6 +122,9 @@ export interface Run extends Extras {
   file: BackupFile | null
 }
 
+/** When each profile runs next, by profile id. The key changes when its schedule does. */
+export type Due = Record<string, { key: string; at: number }>
+
 export interface CleanMessage {
   type: 'clean'
   visits: Visit[]

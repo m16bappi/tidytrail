@@ -1,6 +1,6 @@
 // Wording and formats used in more than one place.
 import { RANGES } from '@/lib/match'
-import type { Extras, Profile } from '@/types'
+import type { Extras, Profile, Query } from '@/types'
 
 export const plural = (n: number, word = 'visit') => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 
@@ -22,6 +22,12 @@ export const ExtrasName = (extras: Partial<Extras>) => capital(extrasName(extras
 /** For small spaces: "cache", "cookies", "cache and cookies" */
 export const shortExtras = ({ cache, siteData }: Partial<Extras>) =>
   [cache && 'cache', siteData && 'cookies'].filter(Boolean).join(' and ')
+
+/** "All websites", "youtube.com, reddit.com", or the word in quotes */
+export function queryName(query: Query) {
+  if (query.scope === 'all') return 'All websites'
+  return query.scope === 'sites' ? query.hosts.join(', ') : `"${query.keyword}"`
+}
 
 /** "youtube.com, reddit.com, last 24 hours + cache" */
 export function describeProfile(p: Profile) {

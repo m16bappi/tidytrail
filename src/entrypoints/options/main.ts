@@ -1,11 +1,19 @@
 import { blockedExtras } from '@/lib/extras'
 import { settings } from '@/lib/preferences'
-import { parseHost, parseHosts, RANGES } from '@/lib/match'
 import { capital, describeProfile, describeResult } from '@/lib/text'
+import { parseHost, parseHosts, RANGES, readQuery } from '@/lib/match'
 import { $, drawDays, el, inputById, pickRadio, radios, showFileButton } from '@/lib/ui'
 import { getRuns, getSettings, saveSettings, updateKeepList, updateProfiles } from '@/lib/storage'
 import type { BackupFormat, KeptSite, Profile, Query, RangeId, Run, Schedule, Theme } from '@/types'
-import { betterRange, describeMoment, describeSchedule, newSchedule, nextRun, scheduleWarning } from '@/lib/schedule'
+import {
+  betterRange,
+  describeMoment,
+  describeSchedule,
+  hasTime,
+  newSchedule,
+  nextRun,
+  scheduleWarning,
+} from '@/lib/schedule'
 
 const addInput = inputById('add')
 const editor = $('editor', HTMLDialogElement)
@@ -176,7 +184,7 @@ function drawEditor() {
   $('p-schedule-note').textContent = scheduleWarning(signsOut)
   const freq = pickedFreq()
   $('p-days').hidden = freq !== 'days'
-  timeInput.hidden = freq !== 'days' && freq !== 'day'
+  timeInput.hidden = !hasTime(freq)
   $('p-options').hidden = freq === 'none'
   drawDays($('p-days'), days, (next) => {
     days = next
@@ -237,21 +245,14 @@ $('editor-form').onsubmit = (e) => {
     field.focus()
   }
   if (!name) return fail('Give the profile a name', nameInput)
-  let query: Query
-  if (scope === 'sites') {
-    const { hosts, invalid } = parseHosts(termInput.value)
-    if (invalid.length || !hosts.length) return fail('Enter full addresses, such as example.com', termInput)
-    query = { scope, hosts }
-  } else if (scope === 'keyword') {
-    const keyword = termInput.value.trim()
-    if (!keyword) return fail('Enter a word to look for', termInput)
-    query = { scope, keyword }
-  } else query = { scope }
+  const { query } = readQuery(scope, termInput.value)
+  if (!query)
+    return fail(scope === 'sites' ? 'Enter full addresses, such as example.com' : 'Enter a word to look for', termInput)
   if (!history && !cache && !siteData) return fail('Choose at least one thing to clear', historyBox)
   let schedule: Schedule | null = null
   if (freq !== 'none') {
     const time = timeInput.value
-    if (!time && (freq === 'day' || freq === 'days')) return fail('Choose a time', timeInput)
+    if (!time && hasTime(freq)) return fail('Choose a time', timeInput)
     schedule = {
       freq,
       days,

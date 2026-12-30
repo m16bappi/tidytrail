@@ -2,7 +2,7 @@ import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import type { Query, RangeId } from '@/types'
 import { backupName, toBackup } from '@/lib/backup'
-import { hostMatches, hostOf, isKept, matchesQuery, parseHost, parseHosts, rangeBounds } from '@/lib/match'
+import { hostMatches, hostOf, isKept, matchesQuery, parseHost, parseHosts, rangeBounds, readQuery } from '@/lib/match'
 
 test('parseHost cleans up what people type', () => {
   for (const [input, host] of [
@@ -82,4 +82,13 @@ test('CSV backups are quoted and cannot run spreadsheet formulas', () => {
   )
   assert.equal(JSON.parse(toBackup(visits, 'json').text).visits[0].title, visits[0].title)
   assert.equal(backupName(new Date(2026, 0, 5), 'csv'), 'tidytrail-2026-01-05.csv')
+})
+
+test('typed text becomes a query, or names what is wrong with it', () => {
+  assert.deepEqual(readQuery('all', 'ignored'), { query: { scope: 'all' } })
+  assert.deepEqual(readQuery('sites', 'www.a.com, b.com'), { query: { scope: 'sites', hosts: ['a.com', 'b.com'] } })
+  assert.deepEqual(readQuery('sites', 'a.com, nope'), { query: null, invalid: 'nope' })
+  assert.deepEqual(readQuery('sites', ' '), { query: null, invalid: '' })
+  assert.deepEqual(readQuery('keyword', ' cake '), { query: { scope: 'keyword', keyword: 'cake' } })
+  assert.deepEqual(readQuery('keyword', ' '), { query: null, invalid: '' })
 })

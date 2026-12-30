@@ -1,31 +1,23 @@
 // What to clear: reading the choices, describing them, and finding the visits.
+import { queryName } from '@/lib/text'
 import { settings } from '@/lib/preferences'
 import { pickRadio, radios } from '@/lib/ui'
 import { findVisits, targetOf } from '@/lib/plan'
 import { rangeBounds, RANGES } from '@/lib/match'
 import type { FormRange, Found, Profile, Query, Schedule, Target } from '@/types'
 
-/** The name is what the pages call the query. */
-export interface Choices extends Target {
-  query: Query & { name: string }
-}
+export type Selection = Target & { found: Found }
 
-export type Selection = Choices & { found: Found }
+export const formOf = (p: Profile) => targetOf(p, settings.keepList)
 
-export function formOf(p: Profile): Choices {
-  const target = targetOf(p, settings.keepList)
-  const name = p.scope === 'all' ? 'All websites' : p.scope === 'keyword' ? `"${p.keyword}"` : p.hosts.join(', ')
-  return { ...target, query: { ...target.query, name } }
-}
-
-export const describeRange = (r: Choices) => {
+export const describeRange = (r: Target) => {
   if (r.range !== 'dates') return RANGES[r.range].label
   const day = (ymd = '') => new Date(`${ymd}T00:00`).toLocaleDateString()
   return r.from === r.to ? day(r.from) : `${day(r.from)} to ${day(r.to)}`
 }
 
 /** "youtube.com, last 7 days" */
-export const about = (r: Choices) => `${r.query.name}, ${describeRange(r).replace(/^the /, '')}`
+export const about = (r: Target) => `${queryName(r.query)}, ${describeRange(r).replace(/^the /, '')}`
 
 /** The radio buttons of one group, with the values each group can have. */
 type Radios = { scope: Query['scope'] | 'site'; range: FormRange; freq: Schedule['freq'] }
@@ -44,7 +36,7 @@ let latest = 0
 export const startSearch = () => ++latest
 
 /** Finds the visits. Returns null when a newer search has started. */
-export async function search(form: Choices, id = startSearch()): Promise<Found | null> {
+export async function search(form: Target, id = startSearch()): Promise<Found | null> {
   const bounds = rangeBounds(form.range, Date.now(), form.from, form.to)
   if (!bounds) return null
   const found = await findVisits(form, bounds, settings.keepList, () => id === latest)

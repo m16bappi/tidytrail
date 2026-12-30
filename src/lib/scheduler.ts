@@ -3,15 +3,13 @@ import { nextRun } from '@/lib/schedule'
 import { rangeBounds } from '@/lib/match'
 import { clean, inTurn } from '@/lib/clean'
 import { describeResult } from '@/lib/text'
-import { addRun, getSettings } from '@/lib/storage'
-import type { Profile, Run, Schedule } from '@/types'
+import type { Due, Profile, Run, Schedule } from '@/types'
 import { findVisits, planClean, targetOf } from '@/lib/plan'
+import { addRun, getBackupIds, getDue, getSettings, saveBackupIds, saveDue } from '@/lib/storage'
 
 const ALARM = 'next-clean'
 
 type Scheduled = Profile & { schedule: Schedule }
-/** When each profile runs next, by profile id. The key changes when its schedule does. */
-type Due = Record<string, { key: string; at: number }>
 
 const isActive = (p: Profile): p is Scheduled => Boolean(p.schedule?.on)
 const timing = ({ freq, days, time }: Schedule) =>
@@ -23,7 +21,7 @@ const timing = ({ freq, days, time }: Schedule) =>
  */
 export function runDue() {
   return inTurn(async () => {
-    const { due: saved = {} } = await chrome.storage.local.get<{ due?: Due }>('due')
+    const saved = await getDue()
     const { profiles } = await getSettings()
     const due: Due = {}
     for (const p of profiles.filter(isActive)) {
@@ -32,9 +30,9 @@ export function runDue() {
       if (known && known <= Date.now()) await runProfile(p, known)
       const at = known && known > Date.now() ? known : nextRun(p.schedule, Date.now())
       if (at) due[p.id] = { key, at }
-      await chrome.storage.local.set({ due: { ...saved, ...due } })
+      await saveDue({ ...saved, ...due })
     }
-    await chrome.storage.local.set({ due })
+    await saveDue(due)
     const times = Object.values(due).map((d) => d.at)
     if (times.length) await chrome.alarms.create(ALARM, { when: Math.min(...times) })
     else await chrome.alarms.clear(ALARM)
@@ -95,14 +93,13 @@ async function runProfile(profile: Scheduled, dueAt: number) {
 
 async function removeOldBackups(profileId: string, newest: number) {
   const { scheduledBackups } = await getSettings()
-  const { backups = {} } = await chrome.storage.local.get<{ backups?: Record<string, number[]> }>('backups')
-  const ids = [newest, ...(backups[profileId] ?? [])]
+  const ids = [newest, ...(await getBackupIds(profileId))]
   const keep = scheduledBackups || ids.length // 0 means keep all
   for (const id of ids.slice(keep)) {
     const [item] = await chrome.downloads.search({ id })
     if (item?.byExtensionId === chrome.runtime.id && item.exists) await chrome.downloads.removeFile(id).catch(() => {})
   }
-  await chrome.storage.local.set({ backups: { ...backups, [profileId]: ids.slice(0, keep) } })
+  await saveBackupIds(profileId, ids.slice(0, keep))
 }
 
 async function notify(run: Run) {

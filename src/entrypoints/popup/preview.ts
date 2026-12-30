@@ -4,11 +4,11 @@ import { planClean } from '@/lib/plan'
 import { rangeBounds } from '@/lib/match'
 import { settings } from '@/lib/preferences'
 import { $, buttonById, el, inputById } from '@/lib/ui'
-import { extrasName, plural, shortExtras } from '@/lib/text'
+import type { Selection } from '@/entrypoints/popup/choices'
 import { drawJob, problem } from '@/entrypoints/popup/progress'
-import type { CleanMessage, FoundVisit, Profile } from '@/types'
 import { backToTabs, show } from '@/entrypoints/popup/navigation'
-import type { Choices, Selection } from '@/entrypoints/popup/choices'
+import { extrasName, plural, queryName, shortExtras } from '@/lib/text'
+import type { CleanMessage, FoundVisit, Profile, Target } from '@/types'
 import { about, describeRange, formOf, search } from '@/entrypoints/popup/choices'
 
 const PAGE = 200
@@ -50,7 +50,7 @@ export function openPreview(selection: Selection, back: () => void) {
     $('empty-title').textContent = found.kept ? 'Nothing to delete' : 'No visits to clear'
     $('empty-about').textContent = found.kept
       ? `All ${plural(found.kept)} that matched are on your keep list.`
-      : `No visits found for ${query.scope === 'all' ? 'any website' : query.name} in ${describeRange(current)}.`
+      : `No visits found for ${query.scope === 'all' ? 'any website' : queryName(query)} in ${describeRange(current)}.`
     $('search-ever').hidden = current.range === 'ever'
     return show('empty')
   }
@@ -206,7 +206,7 @@ $('see-size').onclick = () => {
 
 $('search-ever').onclick = async () => {
   if (!current) return
-  const form: Choices = { ...current, range: 'ever' }
+  const form: Target = { ...current, range: 'ever' }
   const found = await search(form)
   if (found) openPreview({ ...form, found }, goBack)
 }

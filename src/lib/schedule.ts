@@ -14,6 +14,9 @@ export const newSchedule = (): Schedule => ({
   on: true,
 })
 
+/** Whether a schedule needs a time of day. */
+export const hasTime = (freq: string) => freq === 'day' || freq === 'days'
+
 const weekday = (date: Date) => (date.getDay() + 6) % 7
 const daysOf = (s: Days) => (s.freq === 'day' ? [0, 1, 2, 3, 4, 5, 6] : s.days)
 
@@ -24,7 +27,7 @@ export function nextRun(s: Schedule, after: number) {
     d.setMinutes(60, 0, 0)
     return d.getTime()
   }
-  if (s.freq !== 'day' && s.freq !== 'days') return null
+  if (!hasTime(s.freq)) return null
   const [hour, minute] = s.time.split(':').map(Number)
   const now = new Date(after)
   for (let i = 0; i <= 7; i++) {

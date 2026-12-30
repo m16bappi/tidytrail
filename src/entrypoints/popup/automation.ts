@@ -8,7 +8,7 @@ import type { Profile, RangeId, Schedule } from '@/types'
 import { openTab, show } from '@/entrypoints/popup/navigation'
 import { formOf, pick, picked, search, startSearch } from '@/entrypoints/popup/choices'
 import { describeProfile, extrasName, ExtrasName, plural, shortExtras } from '@/lib/text'
-import { betterRange, describeSchedule, newSchedule, scheduleWarning } from '@/lib/schedule'
+import { betterRange, describeSchedule, hasTime, newSchedule, scheduleWarning } from '@/lib/schedule'
 
 const time = inputById('time')
 let edited: { profile: Profile; schedule: Schedule; range: RangeId } | null = null // changes that are not saved yet
@@ -39,7 +39,7 @@ async function drawSchedule() {
   const changed = { ...profile, range: draft.range }
   $('s-about').textContent = describeProfile(changed)
   $('s-warning').textContent = scheduleWarning(profile.siteData)
-  $('time-row').hidden = s.freq !== 'day' && s.freq !== 'days'
+  $('time-row').hidden = !hasTime(s.freq)
   $('days').hidden = s.freq !== 'days'
   $('time-label').textContent = s.freq === 'days' ? 'Days and time' : 'Time'
   drawDays($('days'), s.days, (days) => {

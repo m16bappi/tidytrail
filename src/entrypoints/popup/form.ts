@@ -1,14 +1,14 @@
 // The Custom tab: choose what to clear.
 import type { Blocked } from '@/lib/extras'
 import { settings } from '@/lib/preferences'
-import type { Found, Profile } from '@/types'
 import { updateProfiles } from '@/lib/storage'
-import { extrasName, isoDay, plural } from '@/lib/text'
 import { $, buttonById, el, inputById } from '@/lib/ui'
 import { openPreview } from '@/entrypoints/popup/preview'
 import { allowedExtras, blockedExtras } from '@/lib/extras'
-import { parseHost, parseHosts, rangeBounds } from '@/lib/match'
-import type { Choices, Selection } from '@/entrypoints/popup/choices'
+import type { Found, Profile, Query, Target } from '@/types'
+import type { Selection } from '@/entrypoints/popup/choices'
+import { parseHost, rangeBounds, readQuery } from '@/lib/match'
+import { extrasName, isoDay, plural, queryName } from '@/lib/text'
 import { picked, search, startSearch } from '@/entrypoints/popup/choices'
 import { backToTabs, onTabOpen, openTab } from '@/entrypoints/popup/navigation'
 
@@ -23,23 +23,17 @@ const wanted = { cache: true, siteData: false } // remembered while a box is off
 let current: Selection | null = null // null while the form is incomplete or still counting
 
 /** Reads the form. Returns the choices, or a hint when something is missing. */
-function readForm(): { hint: string } | (Choices & { hint?: undefined; blocked: Blocked }) {
+function readForm(): { hint: string } | (Target & { hint?: undefined; blocked: Blocked }) {
   const scope = picked('scope')
-  let query: Choices['query'] = { scope: 'all', name: 'All websites' }
+  let query: Query
   if (scope === 'site') {
     if (!siteHost) return { hint: "This tab isn't a website" }
-    query = { scope: 'sites', hosts: [siteHost], name: siteHost }
-  }
-  if (scope === 'sites') {
-    const { hosts, invalid } = parseHosts(term.value)
-    if (invalid.length) return { hint: `"${invalid[0].slice(0, 24)}" isn't a full address` }
-    if (!hosts.length) return { hint: 'Enter a website to see matches' }
-    query = { scope, hosts, name: hosts.join(', ') }
-  }
-  if (scope === 'keyword') {
-    const keyword = term.value.trim()
-    if (!keyword) return { hint: 'Enter a word to see matches' }
-    query = { scope, keyword, name: `"${keyword}"` }
+    query = { scope: 'sites', hosts: [siteHost] }
+  } else {
+    const read = readQuery(scope, term.value)
+    if (read.invalid) return { hint: `"${read.invalid.slice(0, 24)}" isn't a full address` }
+    if (!read.query) return { hint: `Enter a ${scope === 'sites' ? 'website' : 'word'} to see matches` }
+    query = read.query
   }
   const range = picked('range')
   if (range === 'dates' && !rangeBounds(range, Date.now(), inputById('from').value, inputById('to').value)) {
@@ -171,7 +165,7 @@ nameForm.onsubmit = async (e) => {
   const profile: Profile = {
     ...query,
     id: crypto.randomUUID(),
-    name: inputById('name').value.trim() || query.name.slice(0, 30),
+    name: inputById('name').value.trim() || queryName(query).slice(0, 30),
     range,
     history,
     cache,
