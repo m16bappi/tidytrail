@@ -8,7 +8,7 @@ import { openTab, show } from '@/entrypoints/popup/navigation'
 const STALE = 45_000 // the background script saves the job at least every 10 seconds
 const progress = $('progress', HTMLProgressElement)
 
-function problem(title: string, text: string) {
+export function problem(title: string, text: string) {
   $('problem-title').textContent = title
   $('problem-about').textContent = text
   show('problem')

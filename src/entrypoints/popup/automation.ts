@@ -38,6 +38,7 @@ async function drawSchedule() {
   const { schedule: s, profile } = draft
   const changed = { ...profile, range: draft.range }
   $('s-about').textContent = describeProfile(changed)
+  $('s-warning').textContent = scheduleWarning(profile.siteData)
   $('time-row').hidden = s.freq !== 'day' && s.freq !== 'days'
   $('days').hidden = s.freq !== 'days'
   $('time-label').textContent = s.freq === 'days' ? 'Days and time' : 'Time'
@@ -58,7 +59,6 @@ async function drawSchedule() {
     return
   }
   $('hint-title').textContent = profile.history ? 'Counting visits…' : `${ExtrasName(profile)} would be cleared`
-  $('s-warning').textContent = scheduleWarning(profile.siteData)
   $('hint-text').textContent = 'Your keep list stays protected'
   $('hint-go').textContent = profile.history ? 'See them' : 'Details'
   $('hint-go').onclick = () => openProfile(changed, backToSchedule)

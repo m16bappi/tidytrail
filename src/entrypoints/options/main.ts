@@ -2,9 +2,9 @@ import { blockedExtras } from '@/lib/extras'
 import { settings } from '@/lib/preferences'
 import { parseHost, parseHosts, RANGES } from '@/lib/match'
 import { capital, describeProfile, describeResult } from '@/lib/text'
-import { getRuns, getSettings, saveSettings, updateProfiles } from '@/lib/storage'
 import { $, drawDays, el, inputById, pickRadio, radios, showFileButton } from '@/lib/ui'
-import type { BackupFormat, Profile, Query, RangeId, Run, Schedule, Theme } from '@/lib/types'
+import { getRuns, getSettings, saveSettings, updateKeepList, updateProfiles } from '@/lib/storage'
+import type { BackupFormat, KeptSite, Profile, Query, RangeId, Run, Schedule, Theme } from '@/lib/types'
 import { betterRange, describeMoment, describeSchedule, newSchedule, nextRun, scheduleWarning } from '@/lib/schedule'
 
 const addInput = inputById('add')
@@ -25,21 +25,24 @@ const pickedScope = () => scopeSelect.value as Query['scope']
 const pickedRange = () => rangeSelect.value as RangeId
 const pickedFreq = () => freqSelect.value as Schedule['freq'] | 'none'
 
+async function changeKeepList(change: (keepList: KeptSite[]) => KeptSite[]) {
+  settings.keepList = await updateKeepList(change)
+  drawKeepList()
+}
+
 function drawKeepList() {
-  const save = () => saveSettings({ keepList: settings.keepList })
   $('keep-rows').replaceChildren(
     ...settings.keepList.map((site) => {
       const box = el('input', { type: 'checkbox', checked: site.subdomains })
       box.onchange = () => {
+        // Changed in place and not drawn again, so the box keeps the focus.
         site.subdomains = box.checked
-        save()
+        updateKeepList((all) => all.map((s) => (s.host === site.host ? { ...s, subdomains: box.checked } : s)))
       }
       const remove = el('button', { type: 'button', className: 'link text-clear', textContent: 'Remove' })
       remove.setAttribute('aria-label', `Remove ${site.host}`)
       remove.onclick = () => {
-        settings.keepList = settings.keepList.filter((s) => s !== site)
-        save()
-        drawKeepList()
+        changeKeepList((all) => all.filter((s) => s.host !== site.host))
         addInput.focus()
       }
       return el(
@@ -60,11 +63,9 @@ $('add-form').onsubmit = (e) => {
   else if (settings.keepList.some((s) => s.host === host))
     $('add-error').textContent = `${host} is already on your keep list`
   else {
-    settings.keepList.push({ host, subdomains: true })
-    saveSettings({ keepList: settings.keepList })
+    changeKeepList((all) => [...all.filter((s) => s.host !== host), { host, subdomains: true }])
     $('add-error').textContent = ''
     addInput.value = ''
-    drawKeepList()
   }
 }
 
@@ -325,8 +326,15 @@ $('more-runs').onclick = () => {
   drawRuns()
 }
 
-// The popup and the scheduler can change things while this page is open.
+// The popup, the scheduler and other settings tabs can change things while this page is open.
 chrome.storage.local.onChanged.addListener(async (changes) => {
+  if (changes.keepList) {
+    const { keepList } = await getSettings()
+    if (JSON.stringify(keepList) !== JSON.stringify(settings.keepList)) {
+      settings.keepList = keepList
+      drawKeepList()
+    }
+  }
   if (changes.profiles) {
     settings.profiles = (await getSettings()).profiles
     drawProfiles()

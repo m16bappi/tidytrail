@@ -1,5 +1,5 @@
 // What is saved. Everything stays in chrome.storage on this device.
-import type { Job, Profile, Run, Settings } from '@/lib/types'
+import type { Job, KeptSite, Profile, Run, Settings } from '@/lib/types'
 
 const DEFAULTS: Settings = {
   keepList: [],
@@ -31,6 +31,14 @@ export async function updateProfiles(change: (profiles: Profile[]) => Profile[])
   const { profiles } = await getSettings()
   const next = change(profiles)
   await saveSettings({ profiles: next })
+  return next
+}
+
+/** Changes the keep list as it is saved now, so one settings tab cannot drop a site another tab added. */
+export async function updateKeepList(change: (keepList: KeptSite[]) => KeptSite[]) {
+  const { keepList } = await getSettings()
+  const next = change(keepList)
+  await saveSettings({ keepList: next })
   return next
 }
 

@@ -2,9 +2,9 @@
 import { getJob } from '@/lib/storage'
 import { rangeBounds } from '@/lib/match'
 import { settings } from '@/lib/preferences'
-import { drawJob } from '@/entrypoints/popup/progress'
 import { $, buttonById, el, inputById } from '@/lib/ui'
 import { extrasName, plural, shortExtras } from '@/lib/text'
+import { drawJob, problem } from '@/entrypoints/popup/progress'
 import { backToTabs, show } from '@/entrypoints/popup/navigation'
 import type { CleanMessage, FoundVisit, Profile } from '@/lib/types'
 import type { Choices, Selection } from '@/entrypoints/popup/choices'
@@ -190,9 +190,12 @@ async function start(button: HTMLButtonElement) {
     extras: cache || siteData ? { query, since: bounds.start, cache, siteData } : null,
     info: { about: about(current), history: current.history, kept: current.found.kept, left: unticked.size },
   }
-  await chrome.runtime.sendMessage(message)
+  // The background script saves the job before it replies, so a saved job means the clean started.
+  await chrome.runtime.sendMessage(message).catch(() => {})
+  const job = await getJob()
   button.disabled = false
-  drawJob(await getJob())
+  if (job) drawJob(job)
+  else problem('Cleaning did not start', 'Nothing was deleted. Try again.')
 }
 $('delete').onclick = () => start(buttonById('delete'))
 $('clear-extras').onclick = () => {
