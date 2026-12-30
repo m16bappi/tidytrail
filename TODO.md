@@ -67,8 +67,10 @@
 ## Version 1: launch
 
 - [ ] Check the name on the Chrome Web Store and in a trademark database
-- [ ] Write the privacy policy
-- [ ] Prepare store screenshots and description
+- [x] Write the privacy policy and put it online
+- [x] Prepare store screenshots, description and permission reasons
+- [x] Make a home page
+- [x] Build the zip to upload
 - [ ] Set up a Chrome Web Store developer account
 - [ ] Submit for review
 
