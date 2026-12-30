@@ -1,4 +1,4 @@
-import type { Message } from '@/lib/types'
+import type { Message } from '@/types'
 
 // A service worker cannot create a file URL, so this hidden page does it.
 chrome.runtime.onMessage.addListener((msg: Message, _sender, reply) => {

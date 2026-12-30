@@ -1,14 +1,9 @@
 // What can be cleared besides history: cached files, and cookies with other site data.
 // Chrome clears these by website and from a start time, but not by word or up to an end date.
 import { hostMatches, hostOf, isKept, rangeBounds } from '@/lib/match'
-import type { Extras, ExtrasRequest, FormRange, KeptSite, Query } from '@/lib/types'
+import type { Extras, ExtrasRequest, KeptSite, Query, Target } from '@/types'
 
-interface Choices {
-  query: Query
-  range: FormRange
-  from?: string
-  to?: string
-}
+type When = Pick<Target, 'query' | 'range' | 'from' | 'to'>
 
 /** Why each one cannot be cleared, or '' when it can. */
 export type Blocked = Record<keyof Extras, string>
@@ -28,7 +23,7 @@ export function cookieDomain(host: string) {
 const sharesCookies = (host: string, keepList: KeptSite[]) =>
   keepList.some((k) => cookieDomain(k.host) === cookieDomain(host))
 
-export function blockedExtras({ query, range, from, to }: Choices, keepList: KeptSite[], now = Date.now()): Blocked {
+export function blockedExtras({ query, range, from, to }: When, keepList: KeptSite[], now = Date.now()): Blocked {
   const both = (reason: string) => ({ cache: reason, siteData: reason })
   if (query.scope === 'keyword') return both('Not available for keywords')
   if (range === 'dates') {
@@ -41,7 +36,7 @@ export function blockedExtras({ query, range, from, to }: Choices, keepList: Kep
 }
 
 /** The extras a profile or a set of choices will really clear. */
-export function allowedExtras({ cache, siteData, ...form }: Choices & Extras, keepList: KeptSite[]): Extras {
+export function allowedExtras({ cache, siteData, ...form }: When & Extras, keepList: KeptSite[]): Extras {
   const blocked = blockedExtras(form, keepList)
   return { cache: Boolean(cache && !blocked.cache), siteData: Boolean(siteData && !blocked.siteData) }
 }

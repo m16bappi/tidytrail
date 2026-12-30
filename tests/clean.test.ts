@@ -1,9 +1,9 @@
 import { test } from 'bun:test'
 import { fakeChrome } from './chrome'
 import assert from 'node:assert/strict'
-import { clean, inTurn } from '@/lib/clean'
 import { deleteVisits, scan } from '@/lib/history'
-import { getSettings, updateKeepList } from '@/lib/storage'
+import { clean, inTurn, startJob } from '@/lib/clean'
+import { getJob, getSettings, updateKeepList } from '@/lib/storage'
 
 const visit = (url: string, time: number) => ({ url, time, title: url })
 const keepList = [{ host: 'kept.com', subdomains: true }]
@@ -101,4 +101,40 @@ test('changing the keep list starts from what is saved, not from an old copy', a
     (await getSettings()).keepList.map((k) => k.host),
     ['kept.com', 'bank.com', 'mail.org'],
   )
+})
+
+const info = { about: 'Everything', history: true, kept: 0, left: 0 }
+const settled = async () => {
+  await inTurn(async () => {})
+  await Bun.sleep(1)
+}
+
+test('a clean from the popup saves its state first, refuses a second one, and ends with the result', async () => {
+  const pages = [visit('https://a.com/', 1), visit('https://b.com/', 2)]
+  const state = fakeChrome(pages)
+  const message = { type: 'clean' as const, visits: [pages[0]], backup: true, extras: null, info }
+  assert.equal(await startJob(message), true)
+  assert.equal((await getJob())?.about, 'Everything')
+  assert.equal(await startJob({ ...message, visits: pages }), false)
+  await settled()
+  const job = await getJob()
+  assert.deepEqual([job?.phase, job?.deleted, job?.total], ['done', 1, 1])
+  assert.deepEqual(state.visits, [pages[1]])
+})
+
+test('a clean that breaks is reported, and the next one can start', async () => {
+  const pages = [visit('https://a.com/', 1)]
+  fakeChrome(pages)
+  const message = { type: 'clean' as const, visits: pages, backup: false, extras: null, info }
+  chrome.history.deleteUrl = async () => {
+    throw new Error('stopped')
+  }
+  await startJob(message)
+  await settled()
+  const job = await getJob()
+  assert.deepEqual([job?.phase, job?.error], ['failed', 'stopped'])
+  fakeChrome(pages)
+  assert.equal(await startJob(message), true)
+  await settled()
+  assert.equal((await getJob())?.phase, 'done')
 })

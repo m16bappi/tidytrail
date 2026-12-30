@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import type { Schedule } from '@/lib/types'
+import type { Schedule } from '@/types'
 import { betterRange, describeMoment, describeSchedule, longestGap, newSchedule, nextRun } from '@/lib/schedule'
 
 const at = (year: number, month: number, day: number, hour: number, minute = 0) =>

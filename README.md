@@ -51,15 +51,16 @@ src/
     offscreen/        Hidden page that creates the backup file
   theme.ts            Sets light or dark before the page draws
   app.css             Tailwind setup, light and dark colors, shared component classes
+  types.ts            Shapes shared by all parts: profiles, schedules, cleans, messages
   lib/                Logic used by more than one part
-    types.ts          Shapes shared by all parts: profiles, schedules, cleans, messages
     storage.ts        Settings, saved profiles, the log of runs, and the clean in progress
     text.ts           Wording and date formats
     ui.ts             Page elements and buttons, and opening the settings page
     preferences.ts    The settings an open page works with
+    plan.ts           What a clean will delete, for both the popup and the scheduler
     match.ts          Which visits match, and what the keep list protects
     history.ts        Finding and deleting visits
-    clean.ts          Saves the backup, deletes visits, then clears cache and cookies
+    clean.ts          Runs one clean at a time: saves the backup, deletes visits, then clears cache and cookies
     extras.ts         Clearing cached files and cookies, and when Chrome cannot
     schedule.ts       When a schedule runs next
     scheduler.ts      Runs due schedules, keeps the log and old backups in order

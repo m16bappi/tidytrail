@@ -1,12 +1,11 @@
 // Runs saved profiles on their schedules.
-import { scan } from '@/lib/history'
 import { nextRun } from '@/lib/schedule'
 import { rangeBounds } from '@/lib/match'
 import { clean, inTurn } from '@/lib/clean'
 import { describeResult } from '@/lib/text'
-import { allowedExtras } from '@/lib/extras'
 import { addRun, getSettings } from '@/lib/storage'
-import type { Profile, Run, Schedule } from '@/lib/types'
+import type { Profile, Run, Schedule } from '@/types'
+import { findVisits, planClean, targetOf } from '@/lib/plan'
 
 const ALARM = 'next-clean'
 
@@ -66,14 +65,10 @@ async function runProfile(profile: Scheduled, dueAt: number) {
   try {
     const { keepList } = await getSettings()
     const bounds = { start: rangeBounds(profile.range, dueAt).start, end: Date.now() }
-    const found = profile.history ? await scan(profile, bounds, keepList) : null
+    const target = targetOf(profile, keepList)
+    const found = await findVisits(target, bounds, keepList)
     run.kept = found?.kept ?? 0
-    const visits = found?.visits.filter((v) => !v.kept) ?? []
-    const { cache, siteData } = allowedExtras(
-      { query: profile, range: profile.range, cache: profile.cache, siteData: profile.siteData },
-      keepList,
-    )
-    const extras = cache || siteData ? { query: profile, since: bounds.start, cache, siteData } : null
+    const { visits, extras } = planClean(target, found?.visits ?? [], bounds.start)
     if (!visits.length && !extras) run.result = 'empty'
     else {
       const done = await clean({ visits, backup: profile.schedule.backup, extras, folder: 'TidyTrail' })

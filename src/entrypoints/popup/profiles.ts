@@ -2,7 +2,7 @@
 import { $, el } from '@/lib/ui'
 import { getRuns } from '@/lib/storage'
 import { settings } from '@/lib/preferences'
-import type { Extras, Profile } from '@/lib/types'
+import type { Extras, Profile } from '@/types'
 import { openProfile } from '@/entrypoints/popup/preview'
 import { openSchedule } from '@/entrypoints/popup/automation'
 import { describeMoment, describeSchedule } from '@/lib/schedule'

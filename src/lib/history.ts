@@ -1,5 +1,5 @@
 import { isKept, matchesQuery } from '@/lib/match'
-import type { Bounds, Found, FoundVisit, KeptSite, Query, Visit } from '@/lib/types'
+import type { Bounds, Found, FoundVisit, KeptSite, Query, Visit } from '@/types'
 
 const BATCH = 50
 

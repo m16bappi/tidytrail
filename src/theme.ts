@@ -1,4 +1,4 @@
-import type { Theme } from '@/lib/types'
+import type { Theme } from '@/types'
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 
 declare global {

@@ -4,7 +4,7 @@ import { parseHost, parseHosts, RANGES } from '@/lib/match'
 import { capital, describeProfile, describeResult } from '@/lib/text'
 import { $, drawDays, el, inputById, pickRadio, radios, showFileButton } from '@/lib/ui'
 import { getRuns, getSettings, saveSettings, updateKeepList, updateProfiles } from '@/lib/storage'
-import type { BackupFormat, KeptSite, Profile, Query, RangeId, Run, Schedule, Theme } from '@/lib/types'
+import type { BackupFormat, KeptSite, Profile, Query, RangeId, Run, Schedule, Theme } from '@/types'
 import { betterRange, describeMoment, describeSchedule, newSchedule, nextRun, scheduleWarning } from '@/lib/schedule'
 
 const addInput = inputById('add')

@@ -1,8 +1,8 @@
 // The Custom tab: choose what to clear.
 import type { Blocked } from '@/lib/extras'
 import { settings } from '@/lib/preferences'
+import type { Found, Profile } from '@/types'
 import { updateProfiles } from '@/lib/storage'
-import type { Found, Profile } from '@/lib/types'
 import { extrasName, isoDay, plural } from '@/lib/text'
 import { $, buttonById, el, inputById } from '@/lib/ui'
 import { openPreview } from '@/entrypoints/popup/preview'

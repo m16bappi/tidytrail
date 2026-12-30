@@ -1,5 +1,5 @@
 // Progress of a clean, and what it did.
-import type { Job } from '@/lib/types'
+import type { Job } from '@/types'
 import { $, el, showFileButton } from '@/lib/ui'
 import { clearJob, onJobChange } from '@/lib/storage'
 import { extrasName, ExtrasName, plural } from '@/lib/text'

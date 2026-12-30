@@ -1,31 +1,22 @@
 // What to clear: reading the choices, describing them, and finding the visits.
-import { scan } from '@/lib/history'
-import { allowedExtras } from '@/lib/extras'
 import { settings } from '@/lib/preferences'
 import { pickRadio, radios } from '@/lib/ui'
+import { findVisits, targetOf } from '@/lib/plan'
 import { rangeBounds, RANGES } from '@/lib/match'
-import type { Extras, FormRange, Found, Profile, Query, Schedule } from '@/lib/types'
+import type { FormRange, Found, Profile, Query, Schedule, Target } from '@/types'
 
-/** What to clear, from the form or from a saved profile. */
-export interface Choices extends Extras {
+/** The name is what the pages call the query. */
+export interface Choices extends Target {
   query: Query & { name: string }
-  range: FormRange
-  from?: string
-  to?: string
-  history: boolean
 }
 
 export type Selection = Choices & { found: Found }
 
-export const formOf = (p: Profile): Choices => ({
-  query: {
-    ...p,
-    name: p.scope === 'all' ? 'All websites' : p.scope === 'keyword' ? `"${p.keyword}"` : p.hosts.join(', '),
-  },
-  range: p.range,
-  history: p.history,
-  ...allowedExtras({ query: p, range: p.range, cache: p.cache, siteData: p.siteData }, settings.keepList),
-})
+export function formOf(p: Profile): Choices {
+  const target = targetOf(p, settings.keepList)
+  const name = p.scope === 'all' ? 'All websites' : p.scope === 'keyword' ? `"${p.keyword}"` : p.hosts.join(', ')
+  return { ...target, query: { ...target.query, name } }
+}
 
 export const describeRange = (r: Choices) => {
   if (r.range !== 'dates') return RANGES[r.range].label
@@ -52,14 +43,10 @@ let latest = 0
 /** Makes any search that is still running give up. Returns the id for the next one. */
 export const startSearch = () => ++latest
 
-/**
- * Finds the visits. When history is not wanted there is nothing to look for.
- * Returns null when a newer search has started.
- */
+/** Finds the visits. Returns null when a newer search has started. */
 export async function search(form: Choices, id = startSearch()): Promise<Found | null> {
-  if (!form.history) return id === latest ? { visits: [], kept: 0, toClear: 0 } : null
   const bounds = rangeBounds(form.range, Date.now(), form.from, form.to)
   if (!bounds) return null
-  const found = await scan(form.query, bounds, settings.keepList, () => id === latest)
+  const found = await findVisits(form, bounds, settings.keepList, () => id === latest)
   return id === latest ? found : null
 }

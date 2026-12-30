@@ -1,5 +1,5 @@
 // Pure rules for deciding which visits match. No Chrome APIs here, so it can be unit tested.
-import type { Bounds, FormRange, KeptSite, Query, RangeId } from '@/lib/types'
+import type { Bounds, FormRange, KeptSite, Query, RangeId } from '@/types'
 
 const stripWww = (host: string) => host.replace(/^www\./, '')
 

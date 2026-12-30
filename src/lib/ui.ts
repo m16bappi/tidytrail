@@ -1,6 +1,6 @@
 // Building blocks for the pages.
 import { DAYS } from '@/lib/schedule'
-import type { BackupFile } from '@/lib/types'
+import type { BackupFile } from '@/types'
 
 /** Finds an element by id. Pass a class, such as HTMLInputElement, to use what only that kind has. */
 export function $(id: string): HTMLElement

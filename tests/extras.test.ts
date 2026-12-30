@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import type { Profile, Query } from '@/lib/types'
+import type { Profile, Query } from '@/types'
 import { describeProfile, describeResult, extrasName } from '@/lib/text'
 import { blockedExtras, cookieDomain, removalOptions } from '@/lib/extras'
 

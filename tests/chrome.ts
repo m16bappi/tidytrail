@@ -1,4 +1,4 @@
-import type { Settings, Visit } from '@/lib/types'
+import type { CreateFileMessage, Settings, Visit } from '@/types'
 
 type Page = Pick<Visit, 'url' | 'time'>
 
@@ -25,6 +25,8 @@ export function fakeChrome(pages: Page[] = [], settings: Partial<Settings> = {})
     /** What happened, in order. */
     log: [] as string[],
     cleared: [] as { options: chrome.browsingData.RemovalOptions; types: chrome.browsingData.DataTypeSet }[],
+    /** The text of each backup file. */
+    backups: [] as string[],
     alarm: null as number | null,
     downloadsFail: false,
     downloads: [] as { id: number; filename: string; byExtensionId: string; exists: boolean; state: string }[],
@@ -76,7 +78,10 @@ export function fakeChrome(pages: Page[] = [], settings: Partial<Settings> = {})
       id: 'tidytrail',
       getURL: (path: string) => path,
       getPlatformInfo: async () => {},
-      sendMessage: async () => 'blob:backup',
+      async sendMessage({ text }: CreateFileMessage) {
+        state.backups.push(text)
+        return 'blob:backup'
+      },
     },
     alarms: {
       async create(_name: string, { when }: { when: number }) {
@@ -91,7 +96,7 @@ export function fakeChrome(pages: Page[] = [], settings: Partial<Settings> = {})
         state.log.push(`notify: ${message}`)
       },
     },
-    storage: { local: storageArea(local) },
+    storage: { local: storageArea(local), session: storageArea({}) },
   }
   globalThis.chrome = api as unknown as typeof chrome
   return state

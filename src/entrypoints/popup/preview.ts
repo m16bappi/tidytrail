@@ -1,12 +1,13 @@
 // What a clean would delete, before it starts.
 import { getJob } from '@/lib/storage'
+import { planClean } from '@/lib/plan'
 import { rangeBounds } from '@/lib/match'
 import { settings } from '@/lib/preferences'
 import { $, buttonById, el, inputById } from '@/lib/ui'
 import { extrasName, plural, shortExtras } from '@/lib/text'
 import { drawJob, problem } from '@/entrypoints/popup/progress'
+import type { CleanMessage, FoundVisit, Profile } from '@/types'
 import { backToTabs, show } from '@/entrypoints/popup/navigation'
-import type { CleanMessage, FoundVisit, Profile } from '@/lib/types'
 import type { Choices, Selection } from '@/entrypoints/popup/choices'
 import { about, describeRange, formOf, search } from '@/entrypoints/popup/choices'
 
@@ -179,15 +180,11 @@ async function start(button: HTMLButtonElement) {
   const bounds = rangeBounds(current.range, Date.now(), current.from, current.to)
   if (!bounds) return
   button.disabled = true
-  const visits = current.found.visits
-    .filter((v) => !v.kept && !unticked.has(v))
-    .map(({ url, title, time }) => ({ url, title, time }))
-  const { query, cache, siteData } = current
+  const ticked = current.found.visits.filter((v) => !unticked.has(v))
   const message: CleanMessage = {
     type: 'clean',
-    visits,
+    ...planClean(current, ticked, bounds.start),
     backup: settings.offerBackup && inputById('backup').checked,
-    extras: cache || siteData ? { query, since: bounds.start, cache, siteData } : null,
     info: { about: about(current), history: current.history, kept: current.found.kept, left: unticked.size },
   }
   // The background script saves the job before it replies, so a saved job means the clean started.

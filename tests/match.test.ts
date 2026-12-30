@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import type { Query, RangeId } from '@/lib/types'
+import type { Query, RangeId } from '@/types'
 import { backupName, toBackup } from '@/lib/backup'
 import { hostMatches, hostOf, isKept, matchesQuery, parseHost, parseHosts, rangeBounds } from '@/lib/match'
 

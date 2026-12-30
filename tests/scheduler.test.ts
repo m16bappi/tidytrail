@@ -3,8 +3,8 @@ import { fakeChrome } from './chrome'
 import assert from 'node:assert/strict'
 import { getRuns } from '@/lib/storage'
 import { newSchedule } from '@/lib/schedule'
+import type { Profile, Schedule } from '@/types'
 import { runDue, runOnOpen } from '@/lib/scheduler'
-import type { Profile, Schedule } from '@/lib/types'
 
 const HOUR = 3600e3
 const ago = (hours: number) => Date.now() - hours * HOUR
@@ -52,6 +52,7 @@ test('a scheduled clean keeps protected sites and reports counts only', async ()
   await runDue()
   assert.deepEqual(state.visits, [pages[1]])
   assert.deepEqual(state.log, ['backup', 'delete', 'notify: 1 visit deleted, 1 kept.'])
+  assert.ok(state.backups[0].includes('secret.com') && !state.backups[0].includes('kept.com'))
   assert.ok(!JSON.stringify(await getRuns()).includes('secret.com'))
 })
 

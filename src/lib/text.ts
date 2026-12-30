@@ -1,6 +1,6 @@
 // Wording and formats used in more than one place.
 import { RANGES } from '@/lib/match'
-import type { Extras, Profile } from '@/lib/types'
+import type { Extras, Profile } from '@/types'
 
 export const plural = (n: number, word = 'visit') => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 

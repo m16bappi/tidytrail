@@ -1,9 +1,9 @@
 // One clean at a time: save the backup, delete the visits, then clear cached files and site data.
 import { clearExtras } from '@/lib/extras'
-import { getSettings } from '@/lib/storage'
 import { deleteVisits } from '@/lib/history'
 import { backupName, toBackup } from '@/lib/backup'
-import type { BackupFile, CreateFileMessage, Extras, ExtrasRequest, Visit } from '@/lib/types'
+import { getSettings, saveJob } from '@/lib/storage'
+import type { BackupFile, CleanMessage, CreateFileMessage, Extras, ExtrasRequest, Job, Visit } from '@/types'
 
 interface CleanOptions {
   visits: Visit[]
@@ -53,6 +53,60 @@ export async function clean({
     cleared = await clearExtras({ ...extras, keepList, urls: visits.map((v) => v.url) })
   }
   return { noBackup: false, deleted, file, ...cleared }
+}
+
+let running = false
+
+/**
+ * Starts the clean the popup asked for, and saves its progress for the popup to show.
+ * Resolves once it has started, not once it is done. False when another one is still running.
+ */
+export async function startJob({ visits, backup, extras, info }: CleanMessage) {
+  if (running) return false
+  running = true
+  let job: Job = {
+    ...info,
+    phase: !visits.length ? 'extras' : backup ? 'backup' : 'deleting',
+    total: visits.length,
+    deleted: 0,
+    updated: Date.now(),
+    cache: Boolean(extras?.cache),
+    siteData: Boolean(extras?.siteData),
+  }
+  const save = (patch: Partial<Job>) => {
+    job = { ...job, ...patch, updated: Date.now() }
+    return saveJob(job)
+  }
+  // Regular activity keeps Chrome from stopping this worker, and tells the popup it is alive.
+  const heartbeat = setInterval(() => save({}), 10_000)
+  const finish = () => {
+    clearInterval(heartbeat)
+    running = false
+  }
+  try {
+    await save({}) // before the popup hears back, so it never sees an old job
+  } catch (error) {
+    finish()
+    throw error
+  }
+  inTurn(async () => {
+    const done = await clean({
+      visits,
+      backup,
+      extras,
+      onBackup: (file) => save({ phase: 'deleting', file }),
+      onProgress: (deleted) => save({ deleted }),
+      onExtras: (deleted) => save({ phase: 'extras', deleted }),
+    })
+    await save(
+      done.noBackup
+        ? { phase: 'no-backup' }
+        : { phase: 'done', deleted: done.deleted, cache: done.cache, siteData: done.siteData },
+    )
+  })
+    .catch((error) => save({ phase: 'failed', error: String(error?.message ?? error) }))
+    .finally(finish)
+  return true
 }
 
 /** Resolves only once the file is fully on disk. Returns null if it was cancelled or failed. */

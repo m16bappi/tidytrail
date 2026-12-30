@@ -1,5 +1,5 @@
 // What is saved. Everything stays in chrome.storage on this device.
-import type { Job, KeptSite, Profile, Run, Settings } from '@/lib/types'
+import type { Job, KeptSite, Profile, Run, Settings } from '@/types'
 
 const DEFAULTS: Settings = {
   keepList: [],

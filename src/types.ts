@@ -17,6 +17,16 @@ export interface Extras {
   siteData: boolean
 }
 
+/** What to clear, from the form or from a saved profile. */
+export interface Target extends Extras {
+  query: Query
+  range: FormRange
+  /** The first and last day, only used when range is 'dates'. */
+  from?: string
+  to?: string
+  history: boolean
+}
+
 export interface ExtrasRequest extends Extras {
   query: Query
   since: number

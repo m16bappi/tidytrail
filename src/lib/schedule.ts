@@ -1,6 +1,6 @@
 // When a schedule runs. No Chrome APIs here, so it can be unit tested.
 import { RANGES } from '@/lib/match'
-import type { RangeId, Schedule } from '@/lib/types'
+import type { RangeId, Schedule } from '@/types'
 
 type Days = Pick<Schedule, 'freq' | 'days'>
 
