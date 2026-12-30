@@ -180,3 +180,33 @@ test('a clean that cannot start says so and deletes nothing', async () => {
   assert.equal(await textOf(popup, 'problem-title'), 'Cleaning did not start')
   assert.deepEqual(await visited(popup), ['https://one.com/a'])
 })
+
+test('clearing cookies for a limited time explains what happens to older data', async () => {
+  const profile = (name: string, range: Profile['range']): Profile => ({
+    id: name,
+    name,
+    scope: 'sites',
+    hosts: ['one.com'],
+    range,
+    history: false,
+    cache: false,
+    siteData: true,
+    schedule: null,
+  })
+  await save(views[0], { profiles: [profile('Hour', '1h'), profile('Ever', 'ever')] })
+  const popup = await open('popup.html', POPUP)
+  await popup.click('#tab-saved')
+  const notes = []
+  for (const card of [1, 2]) {
+    await popup.click(`#cards > :nth-child(${card}) button`)
+    await shown(popup, 'confirm')
+    notes.push(
+      await run(popup, () => ['f-since', 'f-stored'].map((id) => document.getElementById(id)?.checkVisibility())),
+    )
+    await popup.click('#confirm [data-back]')
+  }
+  assert.deepEqual(notes, [
+    [true, true],
+    [false, false],
+  ])
+})

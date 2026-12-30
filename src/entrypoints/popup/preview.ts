@@ -39,6 +39,7 @@ export function openPreview(selection: Selection, back: () => void) {
       out: siteData,
       domain: siteData && one,
       since: siteData && current.range !== 'ever',
+      stored: siteData && current.range !== 'ever',
       in: !siteData,
       own: cache && one,
       size: cache,
