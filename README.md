@@ -41,37 +41,6 @@ Built with [WXT](https://wxt.dev), [TypeScript](https://www.typescriptlang.org),
 - `bun run lint` and `bun run lint:fix`: check the code and the Tailwind classes
 - `bun run format`: formats everything with Prettier
 
-```
-wxt.config.ts         Name, permissions and build settings
-src/
-  background.ts       Starts cleans, from the popup or a schedule
-  entrypoints/        The pages
-    popup/            The toolbar popup, one script for each screen; main.ts starts it
-    options/          The Settings and Profiles pages, one script for each part; main.ts starts it
-    offscreen/        Hidden page that creates the backup file
-  theme.ts            Sets light or dark before the page draws
-  app.css             Tailwind setup, light and dark colors, shared component classes
-  types.ts            Shapes shared by all parts: profiles, schedules, cleans, messages
-  lib/                Logic used by more than one part
-    storage.ts        Settings, saved profiles, the log of runs, and the clean in progress
-    text.ts           Wording
-    dates.ts          Reading and showing dates and times
-    ui.ts             Page elements and buttons, and opening the settings page
-    preferences.ts    The settings an open page works with
-    plan.ts           What a clean will delete, for both the popup and the scheduler
-    match.ts          Which visits match, and what the keep list protects
-    history.ts        Finding and deleting visits
-    clean.ts          Runs one clean at a time: saves the backup, deletes visits, then clears cache and cookies
-    extras.ts         Clearing cached files and cookies, and when Chrome cannot
-    schedule.ts       When a schedule runs next
-    scheduler.ts      Runs due schedules, keeps the log and old backups in order
-    backup.ts         CSV and JSON files
-public/               Copied as is
-  icons/              SVG source, and the PNG sizes Chrome requires
-  fonts/              Bundled fonts and their licenses
-tests/                Tests for the rules, cleaning and schedules
-```
-
 Imports use `@/` for the `src` folder, such as `@/lib/match`.
 
 ## Permissions
