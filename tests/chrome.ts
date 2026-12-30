@@ -1,4 +1,4 @@
-import type { CreateFileMessage, Settings, Visit } from '@/types'
+import type { Settings, Visit } from '@/types'
 
 type Page = Pick<Visit, 'url' | 'time'>
 
@@ -86,9 +86,20 @@ export function fakeChrome(pages: Page[] = [], settings: Partial<Settings> = {})
       id: 'tidytrail',
       getURL: (path: string) => path,
       getPlatformInfo: async () => {},
-      async sendMessage({ text }: CreateFileMessage) {
-        state.backups.push(text)
-        return 'blob:backup'
+      /** Only the hidden page that makes the backup file is ever connected to. */
+      connect() {
+        const pieces: string[] = []
+        let answer: (url: string) => void = () => {}
+        return {
+          onMessage: { addListener: (listener: typeof answer) => (answer = listener) },
+          onDisconnect: { addListener() {} },
+          disconnect() {},
+          postMessage(packet: { piece?: string }) {
+            if (packet.piece !== undefined) return pieces.push(packet.piece)
+            state.backups.push(pieces.join(''))
+            answer('blob:backup')
+          },
+        }
       },
     },
     alarms: {

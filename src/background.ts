@@ -1,7 +1,7 @@
 // Cleaning runs here, not in the popup, so closing the popup cannot stop it halfway.
 import { startJob } from '@/lib/clean'
-import type { Message } from '@/types'
 import { onSaved } from '@/lib/storage'
+import { onLarge } from '@/lib/transfer'
 import { openSettingsPage } from '@/lib/ui'
 import { runDue, runOnOpen } from '@/lib/scheduler'
 import { defineBackground } from 'wxt/utils/define-background'
@@ -21,13 +21,7 @@ export default defineBackground({
       openSettingsPage('#runs')
     })
 
-    chrome.runtime.onMessage.addListener((msg: Message, _sender, reply) => {
-      if (msg.type !== 'clean') return
-      startJob(msg).then(
-        (started) => reply({ started }),
-        () => reply({ started: false }),
-      )
-      return true
-    })
+    // Resolves to whether the clean has started.
+    onLarge('clean', (pieces) => startJob(JSON.parse(pieces.join(''))).catch(() => false))
   },
 })

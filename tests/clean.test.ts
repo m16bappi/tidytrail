@@ -114,7 +114,7 @@ const settled = async () => {
 test('a clean from the popup saves its state first, refuses a second one, and ends with the result', async () => {
   const pages = [visit('https://a.com/', 1), visit('https://b.com/', 2)]
   const state = fakeChrome(pages)
-  const message = { type: 'clean' as const, visits: [pages[0]], backup: true, extras: null, info }
+  const message = { visits: [pages[0]], backup: true, extras: null, info }
   assert.equal(await startJob(message), true)
   assert.equal((await getJob())?.about, 'Everything')
   assert.equal(await startJob({ ...message, visits: pages }), false)
@@ -127,7 +127,7 @@ test('a clean from the popup saves its state first, refuses a second one, and en
 test('a clean that breaks is reported, and the next one can start', async () => {
   const pages = [visit('https://a.com/', 1)]
   fakeChrome(pages)
-  const message = { type: 'clean' as const, visits: pages, backup: false, extras: null, info }
+  const message = { visits: pages, backup: false, extras: null, info }
   chrome.history.deleteUrl = async () => {
     throw new Error('stopped')
   }
@@ -145,7 +145,7 @@ test('the popup is told why the backup failed', async () => {
   const pages = [visit('https://a.com/', 1)]
   const state = fakeChrome(pages)
   state.downloadsFail = true
-  await startJob({ type: 'clean', visits: pages, backup: true, extras: null, info })
+  await startJob({ visits: pages, backup: true, extras: null, info })
   await settled()
   const job = await getJob()
   assert.deepEqual([job?.phase, job?.error], ['no-backup', 'There is no room on the disk for the backup.'])
@@ -155,8 +155,8 @@ test('the popup is told why the backup failed', async () => {
 test('a backup that Chrome refuses to start also stops the clean', async () => {
   const pages = [visit('https://a.com/', 1)]
   const state = fakeChrome(pages)
-  chrome.runtime.sendMessage = async () => {
-    throw new Error('Message exceeded maximum allowed size of 64MiB.')
+  chrome.runtime.connect = () => {
+    throw new Error('Invalid string length')
   }
   const done = await clean({ visits: pages, backup: true, extras: null })
   assert.match(done.noBackup ?? '', /too much history/)

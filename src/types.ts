@@ -126,19 +126,10 @@ export interface Run extends Extras {
 /** When each profile runs next, by profile id. The key changes when its schedule does. */
 export type Due = Record<string, { key: string; at: number }>
 
-export interface CleanMessage {
-  type: 'clean'
+/** What the popup asks the background script to clear. */
+export interface CleanRequest {
   visits: Visit[]
   backup: boolean
   extras: ExtrasRequest | null
   info: JobInfo
 }
-
-/** Asks the offscreen page for a file URL. */
-export interface CreateFileMessage {
-  type: 'create-file'
-  text: string
-  mime: string
-}
-
-export type Message = CleanMessage | CreateFileMessage

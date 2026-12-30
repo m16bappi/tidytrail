@@ -56,7 +56,7 @@ export function backupProblem(error: string) {
   if (/USER_CANCELED|canceled by the user/i.test(error)) return 'The backup was cancelled before it was saved.'
   if (error === 'FILE_NO_SPACE') return 'There is no room on the disk for the backup.'
   if (error === 'FILE_ACCESS_DENIED') return "Chrome isn't allowed to save the backup in that folder."
-  if (/maximum allowed size/.test(error)) return 'This is too much history for one backup, so choose a shorter time.'
+  if (/invalid string length/i.test(error)) return 'This is too much history for one backup, so choose a shorter time.'
   return `Chrome couldn't save the backup. (${error})`
 }
 

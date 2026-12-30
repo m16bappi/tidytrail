@@ -1,10 +1,11 @@
 // One clean at a time: save the backup, delete the visits, then clear cached files and site data.
 import { clearExtras } from '@/lib/extras'
+import { sendLarge } from '@/lib/transfer'
 import { backupProblem } from '@/lib/text'
 import { deleteVisits } from '@/lib/history'
 import { backupName, toBackup } from '@/lib/backup'
 import { getSettings, saveJob } from '@/lib/storage'
-import type { BackupFile, CleanMessage, CreateFileMessage, Extras, ExtrasRequest, Job, Visit } from '@/types'
+import type { BackupFile, CleanRequest, Extras, ExtrasRequest, Job, Visit } from '@/types'
 
 interface CleanOptions {
   visits: Visit[]
@@ -65,7 +66,7 @@ let running = false
  * Starts the clean the popup asked for, and saves its progress for the popup to show.
  * Resolves once it has started, not once it is done. False when another one is still running.
  */
-export async function startJob({ visits, backup, extras, info }: CleanMessage) {
+export async function startJob({ visits, backup, extras, info }: CleanRequest) {
   if (running) return false
   running = true
   let job: Job = {
@@ -125,8 +126,7 @@ async function saveBackup(visits: Visit[], folder?: string): Promise<BackupFile>
         justification: 'Create the history backup file before anything is deleted.',
       })
     }
-    const message: CreateFileMessage = { type: 'create-file', text, mime: type }
-    const url: string = await chrome.runtime.sendMessage(message)
+    const url = await sendLarge<string>('create-file', text, type)
     const name = backupName(new Date(), backupFormat)
     // A scheduled clean has nobody there to answer a "save as" window.
     const options = folder ? { filename: `${folder}/${name}`, saveAs: false } : { filename: name }

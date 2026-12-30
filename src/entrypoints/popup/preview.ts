@@ -2,6 +2,7 @@
 import { getJob } from '@/lib/storage'
 import { planClean } from '@/lib/plan'
 import { rangeBounds } from '@/lib/match'
+import { sendLarge } from '@/lib/transfer'
 import { settings } from '@/lib/preferences'
 import { dayName, listTime } from '@/lib/dates'
 import { $, buttonById, el, inputById } from '@/lib/ui'
@@ -9,7 +10,7 @@ import type { Selection } from '@/entrypoints/popup/choices'
 import { drawJob, problem } from '@/entrypoints/popup/progress'
 import { backToTabs, show } from '@/entrypoints/popup/navigation'
 import { deleteLabel, extrasName, plural, queryName } from '@/lib/text'
-import type { CleanMessage, FoundVisit, Profile, Target } from '@/types'
+import type { CleanRequest, FoundVisit, Profile, Target } from '@/types'
 import { about, describeRange, formOf, search } from '@/entrypoints/popup/choices'
 
 const PAGE = 200
@@ -176,14 +177,13 @@ async function start(button: HTMLButtonElement) {
   if (!bounds) return
   button.disabled = true
   const ticked = current.found.visits.filter((v) => !unticked.has(v))
-  const message: CleanMessage = {
-    type: 'clean',
+  const request: CleanRequest = {
     ...planClean(current, ticked, bounds.start),
     backup: settings.offerBackup && inputById('backup').checked,
     info: { about: about(current), history: current.history, kept: current.found.kept, left: unticked.size },
   }
   // The background script saves the job before it replies, so a saved job means the clean started.
-  await chrome.runtime.sendMessage(message).catch(() => {})
+  await sendLarge('clean', JSON.stringify(request)).catch(() => {})
   const job = await getJob()
   button.disabled = false
   if (job) drawJob(job)

@@ -173,7 +173,9 @@ test('a clean that cannot start says so and deletes nothing', async () => {
   const popup = await open('popup.html', POPUP)
   await previewEverything(popup)
   await run(popup, () => {
-    chrome.runtime.sendMessage = () => Promise.reject(new Error('Could not establish connection'))
+    chrome.runtime.connect = () => {
+      throw new Error('Could not establish connection')
+    }
   })
   await popup.click('#delete')
   await shown(popup, 'problem')
