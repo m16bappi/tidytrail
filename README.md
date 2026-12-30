@@ -35,7 +35,8 @@ Built with [WXT](https://wxt.dev), [TypeScript](https://www.typescriptlang.org),
 - `bun run dev`: opens a separate Chrome with the extension, and reloads it after each change
 - `bun run build`: builds `dist/chrome-mv3`
 - `bun run zip`: builds the file for the Chrome Web Store
-- `bun run test`: runs the unit tests
+- `bun run check`: runs every check below and the build; GitHub runs it on each push
+- `bun run test`: runs the tests, with an in-memory Chrome from `tests/chrome.ts`
 - `bun run typecheck`: checks the types, which the build does not do
 - `bun run lint` and `bun run lint:fix`: check the code and the Tailwind classes
 - `bun run format`: formats everything with Prettier
@@ -66,7 +67,7 @@ src/
 public/               Copied as is
   icons/              SVG source, and the PNG sizes Chrome requires
   fonts/              Bundled fonts and their licenses
-tests/                Unit tests
+tests/                Tests for the rules, cleaning and schedules
 ```
 
 Imports use `@/` for the `src` folder, such as `@/lib/match`.
