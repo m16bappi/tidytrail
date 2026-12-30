@@ -41,8 +41,6 @@ Built with [WXT](https://wxt.dev), [TypeScript](https://www.typescriptlang.org),
 - `bun run lint` and `bun run lint:fix`: check the code and the Tailwind classes
 - `bun run format`: formats everything with Prettier
 
-Imports use `@/` for the `src` folder, such as `@/lib/match`.
-
 ## Permissions
 
 - `history`: find and delete visits
