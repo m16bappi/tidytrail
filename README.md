@@ -47,7 +47,7 @@ src/
   background.ts       Starts cleans, from the popup or a schedule
   entrypoints/        The pages
     popup/            The toolbar popup, one script for each screen; main.ts starts it
-    options/          The Settings and Profiles pages
+    options/          The Settings and Profiles pages, one script for each part; main.ts starts it
     offscreen/        Hidden page that creates the backup file
   theme.ts            Sets light or dark before the page draws
   app.css             Tailwind setup, light and dark colors, shared component classes

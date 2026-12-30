@@ -26,6 +26,13 @@ export async function saveSettings(patch: Partial<Settings>) {
   await chrome.storage.local.set(patch)
 }
 
+/** Calls the listener whenever this value is saved, also from another page. */
+export function onSaved(key: 'keepList' | 'profiles' | 'runs', listener: () => unknown) {
+  chrome.storage.local.onChanged.addListener((changes) => {
+    if (changes[key]) listener()
+  })
+}
+
 /** Changes the profile list as it is saved now, so an open popup and settings page cannot undo each other. */
 export async function updateProfiles(change: (profiles: Profile[]) => Profile[]) {
   const { profiles } = await getSettings()
