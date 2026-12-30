@@ -3,5 +3,34 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "bun test" }
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "test": "bun test",
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run test && bun run build",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@html-eslint/parser": "^0.70.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.5.0",
+    "@types/chrome": "^0.3.10",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-better-tailwindcss": "^4.12.0",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.79.0",
+    "web-ext": "^10.5.0",
+    "wxt": "^0.21.5"
+  }
 }

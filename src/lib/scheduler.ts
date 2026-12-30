@@ -1,0 +1,120 @@
+// Runs saved profiles on their schedules.
+import { nextRun } from '@/lib/schedule'
+import { rangeBounds } from '@/lib/match'
+import { describeResult } from '@/lib/text'
+import { clean, inTurn } from '@/lib/clean'
+import type { Due, Profile, Run, Schedule } from '@/types'
+import { findVisits, planClean, targetOf } from '@/lib/plan'
+import { addRun, getBackupIds, getDue, getSettings, saveBackupIds, saveDue } from '@/lib/storage'
+
+const ALARM = 'next-clean'
+
+type Scheduled = Profile & { schedule: Schedule }
+
+const isActive = (p: Profile): p is Scheduled => Boolean(p.schedule?.on)
+const timing = ({ freq, days, time }: Schedule) =>
+  JSON.stringify([freq, freq === 'days' ? days : 0, freq === 'hour' ? 0 : time])
+
+/**
+ * Runs whatever is due, then sets one alarm for the next run.
+ * Due times are saved, so a run missed while Chrome was closed happens once at the next start.
+ */
+export function runDue() {
+  return inTurn(async () => {
+    const saved = await getDue()
+    const { profiles } = await getSettings()
+    const due: Due = {}
+    for (const p of profiles.filter(isActive)) {
+      const key = timing(p.schedule)
+      const known = saved[p.id]?.key === key ? saved[p.id].at : null
+      if (known && known <= Date.now()) await runProfile(p, known)
+      const at = known && known > Date.now() ? known : nextRun(p.schedule, Date.now())
+      if (at) due[p.id] = { key, at }
+      await saveDue({ ...saved, ...due })
+    }
+    await saveDue(due)
+    const times = Object.values(due).map((d) => d.at)
+    if (times.length) await chrome.alarms.create(ALARM, { when: Math.min(...times) })
+    else await chrome.alarms.clear(ALARM)
+  })
+}
+
+export function runOnOpen() {
+  return inTurn(async () => {
+    const { profiles } = await getSettings()
+    for (const p of profiles.filter(isActive)) if (p.schedule.freq === 'open') await runProfile(p, Date.now())
+  })
+}
+
+/** A late run reaches back from when it should have run, so the delay leaves no gap. */
+async function runProfile(profile: Scheduled, dueAt: number) {
+  const heartbeat = setInterval(() => chrome.runtime.getPlatformInfo(), 20_000)
+  const run: Run = {
+    at: Date.now(),
+    profileId: profile.id,
+    profile: profile.name,
+    deleted: 0,
+    kept: 0,
+    cache: false,
+    siteData: false,
+    file: null,
+    result: 'failed',
+  }
+  try {
+    const { keepList } = await getSettings()
+    const bounds = { start: rangeBounds(profile.range, dueAt).start, end: Date.now() }
+    const target = targetOf(profile, keepList)
+    const found = await findVisits(target, bounds, keepList)
+    run.kept = found?.kept ?? 0
+    const { visits, extras } = planClean(target, found?.visits ?? [], bounds.start)
+    if (!visits.length && !extras) run.result = 'empty'
+    else {
+      const done = await clean({ visits, backup: profile.schedule.backup, extras, folder: 'TidyTrail' })
+      if (done.noBackup) run.result = 'no-backup'
+      else
+        Object.assign(run, {
+          result: 'done',
+          deleted: done.deleted,
+          cache: done.cache,
+          siteData: done.siteData,
+          file: done.file,
+        })
+    }
+  } catch (error) {
+    console.error(error)
+    run.result = 'failed'
+  } finally {
+    clearInterval(heartbeat)
+  }
+  await addRun(run)
+  if (run.file) await removeOldBackups(profile.id, run.file.id)
+  if (profile.schedule.notify && run.result !== 'empty') await notify(run)
+}
+
+async function removeOldBackups(profileId: string, newest: number) {
+  const { scheduledBackups } = await getSettings()
+  const ids = [newest, ...(await getBackupIds(profileId))]
+  const keep = scheduledBackups || ids.length // 0 means keep all
+  for (const id of ids.slice(keep)) {
+    const [item] = await chrome.downloads.search({ id })
+    if (item?.byExtensionId === chrome.runtime.id && item.exists) await chrome.downloads.removeFile(id).catch(() => {})
+  }
+  await saveBackupIds(profileId, ids.slice(0, keep))
+}
+
+async function notify(run: Run) {
+  const message = {
+    empty: 'Nothing to clear.',
+    done: `${describeResult(run)}${run.kept ? `, ${run.kept.toLocaleString()} kept` : ''}.`,
+    'no-backup': "Nothing was cleared, because the backup couldn't be saved.",
+    failed: 'Something went wrong. TidyTrail will try again at the next run.',
+  }[run.result]
+  await chrome.notifications
+    .create(`run-${run.at}`, {
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/128.png'),
+      title: `TidyTrail: ${run.profile}`,
+      message,
+    })
+    .catch(() => {})
+}
